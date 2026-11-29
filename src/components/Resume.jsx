@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
     ArrowDown,
     Award,
@@ -112,6 +112,7 @@ const GUIDE_PHASES = [
 ];
 
 const Resume = () => {
+    const location = useLocation();
     const navigate = useNavigate();
     const { experience, education, achievements, certifications } = portfolioData.resume;
 
@@ -469,10 +470,12 @@ const Resume = () => {
                         }
                     }
 
-                    // Keep stage backing #151f3f once entering room so zero #6372c8 sky edges leak outside canvas
-                    if (stageRef.current && eng.lastRoomVisible !== scr.roomVisible) {
-                        eng.lastRoomVisible = scr.roomVisible;
-                        stageRef.current.style.backgroundColor = scr.roomVisible ? '#151f3f' : 'var(--rs-sky)';
+                    if (stageRef.current) {
+                        stageRef.current.style.visibility = offscreen ? 'hidden' : 'visible';
+                        if (eng.lastRoomVisible !== scr.roomVisible) {
+                            eng.lastRoomVisible = scr.roomVisible;
+                            stageRef.current.style.backgroundColor = scr.roomVisible ? '#151f3f' : 'var(--rs-sky)';
+                        }
                     }
 
                     // View + Tower composite transform (maintains natural parallax into cropped window glass R)
@@ -587,6 +590,15 @@ const Resume = () => {
         },
         [reducedMotion]
     );
+
+    useEffect(() => {
+        const target = location.state?.resumeTarget;
+        if (!target) return undefined;
+        const timer = setTimeout(() => {
+            jumpToChapter(target);
+        }, 60);
+        return () => clearTimeout(timer);
+    }, [location.state, jumpToChapter]);
 
     const maskedHeroPlateStyle = useMemo(
         () => ({
