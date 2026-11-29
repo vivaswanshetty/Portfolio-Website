@@ -7136,7 +7136,8 @@ body.about-valley-route footer {
   overflow: hidden;
   user-select: none;
   background:
-    radial-gradient(ellipse 68% 54% at 50% 42%, rgba(30, 58, 138, 0.14) 0%, rgba(239, 68, 68, 0.06) 46%, #060709 86%),
+    linear-gradient(to bottom, #060709 0%, transparent 12%, transparent 74%, #060709 100%),
+    radial-gradient(ellipse 68% 52% at 50% 42%, rgba(30, 58, 138, 0.14) 0%, rgba(239, 68, 68, 0.05) 42%, transparent 74%),
     var(--vhs-bg);
   color: var(--vhs-ink);
   -webkit-font-smoothing: antialiased;
@@ -7157,6 +7158,11 @@ body.about-valley-route footer {
   mix-blend-mode: screen;
   opacity: 0.48;
   z-index: 35;
+}
+
+.vhs-grain-overlay:not(.is-detail) {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 66%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 66%, transparent 100%);
 }
 
 .vhs-grain-overlay.is-detail {
