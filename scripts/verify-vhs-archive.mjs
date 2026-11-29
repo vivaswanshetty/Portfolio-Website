@@ -118,6 +118,12 @@ for (const [W, H] of viewports) {
     const liftedRight3 = computeTapePose(3, 1, 0, 0, dims, xTable);
     assert(liftedRight3.y < right3.y, 'Hovered spine must lift upward');
 
+    // Outer edge visible tape keeps safe positive zIndex above background kanji & shadow
+    const outerEdge = computeTapePose(7, 0, 0, 0, dims, xTable);
+    if (outerEdge.visible) {
+        assert(outerEdge.zIndex >= 10, `Visible outer tape zIndex must stay >= 10, got ${outerEdge.zIndex}`);
+    }
+
     // Out-of-arc cull boundary
     const farAway = computeTapePose(16, 0, 0, 0, dims, xTable);
     assert.equal(farAway.visible, false);

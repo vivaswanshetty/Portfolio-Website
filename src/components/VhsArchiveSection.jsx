@@ -42,42 +42,52 @@ const TIMELINE_TICKS = Array.from({ length: 17 }, (_, idx) => {
 });
 
 /**
- * Slides a text span cleanly into an overflow mask line with Web Animations API
- * without opacity crossfades, removing superseded spans once slid out.
+ * Slides a text span cleanly inside a grid-stacked overflow mask via Web Animations API
+ * with zero opacity fades, pruning stale exiting spans on rapid horizontal scrubbing.
  */
 function swapMaskSpan(container, text, dir, reducedMotion) {
     if (!container) return;
-    const oldSpans = Array.from(container.children);
+    const prevChildren = Array.from(container.children);
+    prevChildren.forEach((child) => {
+        if (child.dataset.exiting === '1') {
+            child.getAnimations?.().forEach((a) => a.cancel());
+            child.remove();
+        }
+    });
+
+    const activePrev = Array.from(container.children);
     const nextSpan = document.createElement('span');
     nextSpan.className = 'vhs-mask-line';
     nextSpan.textContent = text;
     container.appendChild(nextSpan);
 
     if (reducedMotion || typeof nextSpan.animate !== 'function') {
-        oldSpans.forEach((s) => s.remove());
+        activePrev.forEach((s) => s.remove());
         return;
     }
 
-    const enterY = `${(dir >= 0 ? 1 : -1) * 105}%`;
-    const exitY = `${(dir >= 0 ? -1 : 1) * 105}%`;
+    const enterY = `${(dir >= 0 ? 1 : -1) * 115}%`;
+    const exitY = `${(dir >= 0 ? -1 : 1) * 115}%`;
 
     nextSpan.animate(
         [
             { transform: `translateY(${enterY})` },
             { transform: 'translateY(0%)' },
         ],
-        { duration: 650, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'both' }
+        { duration: 480, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'both' }
     );
 
-    oldSpans.forEach((old) => {
+    activePrev.forEach((old) => {
+        old.dataset.exiting = '1';
         const computed = getComputedStyle(old).transform;
         const startTransform = computed && computed !== 'none' ? computed : 'translateY(0%)';
+        old.getAnimations?.().forEach((a) => a.cancel());
         const anim = old.animate(
             [
                 { transform: startTransform },
                 { transform: `translateY(${exitY})` },
             ],
-            { duration: 650, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'both' }
+            { duration: 420, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'both' }
         );
         anim.onfinish = () => old.remove();
         anim.oncancel = () => old.remove();
@@ -98,6 +108,7 @@ const VhsArchiveSection = () => {
     const subMaskRef = useRef(null);
     const metaMaskRef = useRef(null);
     const timelineDotRef = useRef(null);
+    const counterPillRef = useRef(null);
     const timelineRef = useRef(null);
     const cursorRef = useRef(null);
     const detailRef = useRef(null);
@@ -110,7 +121,6 @@ const VhsArchiveSection = () => {
     const coverFaceRefs = useRef([]);
 
     const [atlasUrls, setAtlasUrls] = useState({ coversUrl: '', spinesUrl: '' });
-    const [activeModState, setActiveModState] = useState(INITIAL_SCROLL_SLOT % ARCHIVE_ITEM_COUNT);
     const [detailItem, setDetailItem] = useState(null);
     const [detailOpen, setDetailOpen] = useState(false);
 
@@ -190,12 +200,19 @@ const VhsArchiveSection = () => {
         });
     }, []);
 
-    // Initialize initial caption spans once
+    // Initialize initial caption spans & counter once
     useEffect(() => {
-        const initial = VHS_ARCHIVE_ITEMS[INITIAL_SCROLL_SLOT % ARCHIVE_ITEM_COUNT];
+        const initialMod = ((INITIAL_SCROLL_SLOT % ARCHIVE_ITEM_COUNT) + ARCHIVE_ITEM_COUNT) % ARCHIVE_ITEM_COUNT;
+        const initial = VHS_ARCHIVE_ITEMS[initialMod];
         swapMaskSpan(titleMaskRef.current, initial.title, 1, true);
         swapMaskSpan(subMaskRef.current, `${initial.romaji} / ${initial.kanji}`, 1, true);
         swapMaskSpan(metaMaskRef.current, `${initial.displayYear} — ${initial.category}`, 1, true);
+        if (counterPillRef.current) {
+            counterPillRef.current.textContent = `${String(initialMod + 1).padStart(2, '0')} / ${ARCHIVE_ITEM_COUNT}`;
+        }
+        if (timelineRef.current) {
+            timelineRef.current.setAttribute('aria-valuenow', String(initial.displayYear));
+        }
     }, []);
 
     const getCenterVirtualSlot = useCallback(() => {
@@ -613,7 +630,12 @@ const VhsArchiveSection = () => {
                     swapMaskSpan(titleMaskRef.current, item.title, dir, reducedMotion);
                     swapMaskSpan(subMaskRef.current, `${item.romaji} / ${item.kanji}`, dir, reducedMotion);
                     swapMaskSpan(metaMaskRef.current, `${item.displayYear} — ${item.category}`, dir, reducedMotion);
-                    setActiveModState(nextMod);
+                    if (counterPillRef.current) {
+                        counterPillRef.current.textContent = `${String(nextMod + 1).padStart(2, '0')} / ${ARCHIVE_ITEM_COUNT}`;
+                    }
+                    if (timelineRef.current) {
+                        timelineRef.current.setAttribute('aria-valuenow', String(item.displayYear));
+                    }
                 }
 
                 // 3. Cover pointer tilt targets & fresh bounds check across window scroll
@@ -693,13 +715,15 @@ const VhsArchiveSection = () => {
                     }
                 }
 
-                // 5. Play / Inspect button anchor at bottom-left corner of center cover
+                // 5. Play / Inspect button anchored cleanly inside bottom-left cover footer margin
                 if (playRef.current) {
                     const playScale = sim.detailOpen
                         ? 0
                         : smoothstep01(Math.max(0, 1 - Math.abs(sim.T - sim.s) * 3));
-                    const playLeft = sim.stageW / 2 - sim.dims.d / 2 - 6;
-                    const playTop = sim.cyPx + 0.36 * sim.dims.H;
+                    const projScale = sim.dims.P / Math.max(240, sim.dims.P - (0.1 * sim.dims.H + sim.dims.ws / 2));
+                    const playInsetX = clamp(sim.dims.d * 0.145, 22, 32);
+                    const playLeft = sim.stageW / 2 - (sim.dims.d * projScale) / 2 + playInsetX;
+                    const playTop = sim.cyPx + (0.012 * sim.dims.H + sim.dims.H * 0.442) * projScale;
                     playRef.current.style.left = `${playLeft.toFixed(1)}px`;
                     playRef.current.style.top = `${playTop.toFixed(1)}px`;
                     playRef.current.style.transform = `translate(-50%, -50%) scale(${playScale.toFixed(3)})`;
@@ -762,9 +786,10 @@ const VhsArchiveSection = () => {
         if (!horizontalIntent) return;
 
         e.preventDefault();
-        const delta = absX >= absY ? e.deltaX : e.deltaY;
+        const rawDelta = absX >= absY ? e.deltaX : e.deltaY;
+        const delta = clamp(rawDelta, -140, 140);
         const pitch = sim.dims.ws + sim.dims.gap;
-        sim.T += (delta / Math.max(24, pitch)) * 0.5;
+        sim.T += (delta / Math.max(24, pitch)) * 0.45;
 
         if (sim.wheelSnapTimer) clearTimeout(sim.wheelSnapTimer);
         sim.wheelSnapTimer = setTimeout(() => {
@@ -846,9 +871,7 @@ const VhsArchiveSection = () => {
                 </div>
 
                 <nav className="vhs-nav-group" aria-label="Archive quick routes">
-                    <span className="vhs-box vhs-counter-pill" data-vhs-btn="true">
-                        {String(activeModState + 1).padStart(2, '0')} / {ARCHIVE_ITEM_COUNT}
-                    </span>
+                    <span ref={counterPillRef} className="vhs-box vhs-counter-pill" data-vhs-btn="true" />
                     <Link to="/projects" className="vhs-lbl vhs-nav-link">
                         PROJECTS
                     </Link>
@@ -990,7 +1013,7 @@ const VhsArchiveSection = () => {
                 aria-label="Release year scrubber from 2022 to 2026"
                 aria-valuemin={TIMELINE_MIN_YEAR}
                 aria-valuemax={TIMELINE_MAX_YEAR}
-                aria-valuenow={VHS_ARCHIVE_ITEMS[activeModState]?.displayYear || 2025}
+                aria-valuenow={2025}
                 tabIndex={0}
             >
                 <div className="vhs-tl-line" aria-hidden="true" />

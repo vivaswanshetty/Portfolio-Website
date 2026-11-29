@@ -7240,17 +7240,17 @@ body.about-valley-route footer {
 
 .vhs-play-ring {
   position: absolute;
-  z-index: 16;
-  width: 42px;
-  height: 42px;
+  z-index: 22;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  border: 1px solid rgba(239, 68, 68, 0.9);
-  background: rgba(11, 13, 21, 0.82);
+  border: 1.5px solid rgba(239, 68, 68, 0.92);
+  background: rgba(11, 13, 21, 0.88);
   backdrop-filter: blur(8px);
   color: var(--vhs-accent);
   display: grid;
   place-items: center;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
   transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
 }
 
@@ -7279,8 +7279,15 @@ body.about-valley-route footer {
   margin: -0.08em -0.04em -0.14em;
 }
 
+.vhs-caption .vhs-mask {
+  display: grid;
+  place-items: center;
+}
+
 .vhs-mask-line {
+  grid-area: 1 / 1;
   display: block;
+  white-space: nowrap;
   will-change: transform;
 }
 

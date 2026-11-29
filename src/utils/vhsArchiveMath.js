@@ -449,9 +449,9 @@ export function computeTapePose(r, lift, tiltX, tiltY, dims, xTable) {
         z,
         rotX,
         rotY,
-        zIndex: Math.round(3000 + z),
-        spineShade: Math.min(0.6, o * 0.55 + (1 - sc) * 0.32),
-        coverShade: (1 - o) * 0.82,
+        zIndex: Math.max(10, Math.round(5000 + z)),
+        spineShade: Math.min(0.65, o * 0.55 + (1 - sc) * 0.34),
+        coverShade: (1 - o) * 0.88,
     };
 }
 

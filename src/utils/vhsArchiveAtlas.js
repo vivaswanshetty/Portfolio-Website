@@ -246,12 +246,12 @@ function renderCoversSheetCanvas(imagesByKey) {
         const artH = h - 252;
         drawCoverMotifArt(ctx, item, x + 18, artY, w - 36, artH, item.shotKey ? imagesByKey[item.shotKey] : null);
 
-        // Bottom archival metadata strip + boxed VHS stamp
+        // Bottom archival metadata strip right-aligned beside VHS stamp (keeps bottom-left corner clean for Play Ring)
         ctx.fillStyle = dark;
         ctx.font = '700 12px "Space Grotesk", sans-serif';
-        ctx.textAlign = 'left';
+        ctx.textAlign = 'right';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`${item.code}  //  ${item.displayYear}`, x + 22, y + h - 38);
+        ctx.fillText(`${item.code} · ${item.displayYear}`, x + w - 82, y + h - 38);
 
         drawVhsBadge(ctx, x + w - 46, y + h - 38, 48, 24, dark, dark);
 
