@@ -212,11 +212,10 @@ const AppLayout = () => {
     const location = useLocation();
     const isProjectsSphere = location.pathname === '/projects';
     const isSkillsGallery = location.pathname === '/skills';
-    const isResumeSkyline = location.pathname === '/resume';
     const isCinemaContact = location.pathname === '/contact';
     const isAboutValley = location.pathname === '/about';
     const hideChromeExtras = isProjectsSphere || isSkillsGallery || isCinemaContact;
-    const hideStarfield = isAboutValley || isSkillsGallery || isResumeSkyline || isCinemaContact;
+    const hideStarfield = isAboutValley || isSkillsGallery || isCinemaContact;
 
     return (
         <>

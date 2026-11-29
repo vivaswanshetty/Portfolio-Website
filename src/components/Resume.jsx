@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion as Motion } from 'framer-motion';
 import {
     ArrowDown,
     Award,
@@ -34,7 +33,6 @@ import {
     evaluateScrollTimeline,
     lerp,
 } from '../utils/resumeSkyline';
-import { LiquidGlass } from './ui/LiquidGlass';
 
 const RESUME_ROLE_CARDS = [
     {
@@ -151,6 +149,12 @@ const Resume = () => {
         roomKeyed: false,
         pCur: 0,
         lastPhase: 1,
+        layoutVer: 0,
+        drawnLayoutVer: -1,
+        lastDrawnP: -1,
+        lastDrawnRoomKeyed: false,
+        lastRoomVisible: null,
+        offscreenSettled: false,
     });
 
     // Apply pure-indigo portal root class before first paint
@@ -183,6 +187,7 @@ const Resume = () => {
 
             const layout = computeStageLayout(W, H, navBottom);
             engineRef.current.layout = layout;
+            engineRef.current.layoutVer += 1;
 
             document.documentElement.style.setProperty('--rs-s', `${layout.s}`);
             document.documentElement.style.setProperty('--rs-travel', `${layout.travel}px`);
@@ -427,11 +432,14 @@ const Resume = () => {
             const storyEl = storyRef.current;
             if (layout && storyEl) {
                 const { W, H, s, ox, oy, g, cardPositions } = layout;
-                const storyTop = storyEl.getBoundingClientRect().top;
+                const storyRect = storyEl.getBoundingClientRect();
+                const offscreen = storyRect.bottom <= -40;
                 const travel = Math.max(1, storyEl.offsetHeight - H);
-                const pT = clamp(-storyTop / travel, 0, 1);
+                const pT = clamp(-storyRect.top / travel, 0, 1);
 
-                if (reducedMotion) {
+                if (offscreen) {
+                    eng.pCur = 1;
+                } else if (reducedMotion) {
                     eng.pCur = pT;
                 } else {
                     const alpha = 1 - Math.exp(-dt / 0.14);
@@ -440,87 +448,112 @@ const Resume = () => {
                 }
 
                 const I = eng.introStartMs != null ? Math.max(0, (now - eng.introStartMs) / 1000) : 0;
-                const intro = evaluateIntroTimeline(I, H, s, reducedMotion);
-                const scr = evaluateScrollTimeline(eng.pCur, layout, reducedMotion);
+                const introActive = !reducedMotion && I < 2.85;
+                const layoutDirty = eng.drawnLayoutVer !== eng.layoutVer;
+                const roomKeyDirty = eng.lastDrawnRoomKeyed !== eng.roomKeyed;
+                const pDirty = Math.abs(eng.pCur - eng.lastDrawnP) >= 1e-5;
+                const needsRender = offscreen
+                    ? !eng.offscreenSettled || layoutDirty || roomKeyDirty
+                    : eng.offscreenSettled || introActive || pDirty || layoutDirty || roomKeyDirty;
 
-                // Keep stage backing #151f3f once entering room so zero #6372c8 sky edges leak outside canvas
-                if (stageRef.current) {
-                    stageRef.current.style.backgroundColor = scr.roomVisible ? '#151f3f' : 'var(--rs-sky)';
-                }
+                if (needsRender) {
+                    const intro = evaluateIntroTimeline(I, H, s, reducedMotion);
+                    const scr = evaluateScrollTimeline(eng.pCur, layout, reducedMotion);
 
-                // View + Tower composite transform (maintains natural parallax into cropped window glass R)
-                const viewTransform =
-                    `translate3d(${scr.rcx}px, ${scr.rBottom}px, 0) scale(${scr.push}) ` +
-                    `translate3d(${-scr.rcx}px, ${-scr.rBottom}px, 0) ` +
-                    `translate3d(${scr.rcx}px, ${scr.rcy + intro.panY}px, 0) scale(${scr.kc * intro.panScale}) ` +
-                    `translate3d(${-W / 2}px, ${-H / 2}px, 0)`;
+                    const vid = heroVidRef.current;
+                    if (vid && !reducedMotion) {
+                        if (offscreen || scr.q >= 0.995) {
+                            if (!vid.paused) vid.pause();
+                        } else if (vid.paused) {
+                            vid.play().catch(() => {});
+                        }
+                    }
 
-                if (viewRef.current) viewRef.current.style.transform = viewTransform;
-                if (towerRef.current) towerRef.current.style.transform = viewTransform;
+                    // Keep stage backing #151f3f once entering room so zero #6372c8 sky edges leak outside canvas
+                    if (stageRef.current && eng.lastRoomVisible !== scr.roomVisible) {
+                        eng.lastRoomVisible = scr.roomVisible;
+                        stageRef.current.style.backgroundColor = scr.roomVisible ? '#151f3f' : 'var(--rs-sky)';
+                    }
 
-                // Skyline separate rise on heroImg & video inside #view
-                const viewScale = Math.max(0.001, scr.kc * intro.panScale * scr.push);
-                const skyLocalY = (intro.skyOffsetH * H - intro.panY) / viewScale;
-                if (heroImgRef.current) {
-                    heroImgRef.current.style.transform = `translate3d(0, ${skyLocalY}px, 0)`;
-                }
-                if (heroVidRef.current) {
-                    heroVidRef.current.style.transform = `translate3d(0, ${skyLocalY}px, 0)`;
-                }
+                    // View + Tower composite transform (maintains natural parallax into cropped window glass R)
+                    const viewTransform =
+                        `translate3d(${scr.rcx}px, ${scr.rBottom}px, 0) scale(${scr.push}) ` +
+                        `translate3d(${-scr.rcx}px, ${-scr.rBottom}px, 0) ` +
+                        `translate3d(${scr.rcx}px, ${scr.rcy + intro.panY}px, 0) scale(${scr.kc * intro.panScale}) ` +
+                        `translate3d(${-W / 2}px, ${-H / 2}px, 0)`;
 
-                // Typography layers (intro rise + scroll exit fade)
-                if (headRef.current) {
-                    headRef.current.style.transform = `translate3d(0, ${intro.headlineOffsetY + scr.headOutY}px, 0)`;
-                    headRef.current.style.opacity = `${scr.headOutOpacity}`;
-                }
-                if (scriptRef.current) {
-                    scriptRef.current.style.transform = `translate3d(0, ${intro.scriptOffsetY + scr.scriptOutY}px, 0)`;
-                    scriptRef.current.style.opacity = `${scr.scriptOutOpacity}`;
-                }
+                    if (viewRef.current) viewRef.current.style.transform = viewTransform;
+                    if (towerRef.current) towerRef.current.style.transform = viewTransform;
 
-                const metaOp = intro.metaOpacity * scr.metaOutOpacity;
-                const metaY = intro.metaOffsetY + scr.metaOutY;
-                if (buildRef.current) {
-                    buildRef.current.style.transform = `translate3d(0, ${metaY}px, 0)`;
-                    buildRef.current.style.opacity = `${metaOp}`;
-                    buildRef.current.style.pointerEvents = metaOp > 0.25 ? 'auto' : 'none';
-                }
-                if (paraRef.current) {
-                    paraRef.current.style.transform = `translate3d(0, ${metaY}px, 0)`;
-                    paraRef.current.style.opacity = `${metaOp}`;
-                }
-                if (shadeRef.current) {
-                    shadeRef.current.style.opacity = layout.phone ? `${metaOp}` : '0';
-                }
+                    // Skyline separate rise on heroImg & video inside #view
+                    const viewScale = Math.max(0.001, scr.kc * intro.panScale * scr.push);
+                    const skyLocalY = (intro.skyOffsetH * H - intro.panY) / viewScale;
+                    if (heroImgRef.current) {
+                        heroImgRef.current.style.transform = `translate3d(0, ${skyLocalY}px, 0)`;
+                    }
+                    if (heroVidRef.current) {
+                        heroVidRef.current.style.transform = `translate3d(0, ${skyLocalY}px, 0)`;
+                    }
 
-                // Indigo Room pull-back layer (bounded wall extensions avoid Retina >16k GPU layer drop!)
-                if (roomLayerRef.current) {
-                    roomLayerRef.current.style.opacity = scr.roomVisible && eng.roomKeyed ? '1' : '0';
-                    const roomTx = g.x - g.x * scr.S + ox * scr.S;
-                    const roomTy = scr.gy - g.y * scr.S + oy * scr.S;
-                    roomLayerRef.current.style.transform = `translate3d(${roomTx}px, ${roomTy}px, 0) scale(${scr.S})`;
-                }
+                    // Typography layers (intro rise + scroll exit fade)
+                    if (headRef.current) {
+                        headRef.current.style.transform = `translate3d(0, ${intro.headlineOffsetY + scr.headOutY}px, 0)`;
+                        headRef.current.style.opacity = `${scr.headOutOpacity}`;
+                    }
+                    if (scriptRef.current) {
+                        scriptRef.current.style.transform = `translate3d(0, ${intro.scriptOffsetY + scr.scriptOutY}px, 0)`;
+                        scriptRef.current.style.opacity = `${scr.scriptOutOpacity}`;
+                    }
 
-                // 4 Sliding Experience Role Cards
-                cardPositions.forEach((pos, idx) => {
-                    const cardEl = cardRefs.current[idx];
-                    if (!cardEl) return;
-                    const progress = scr.cardProgress[idx] ?? 0;
-                    const offX = pos.side === 'left' ? -(pos.x + pos.width + 40) : W - pos.x + 40;
-                    const curX = lerp(pos.x + offX, pos.x, progress);
-                    cardEl.style.transform = `translate3d(${curX}px, 0, 0)`;
-                    cardEl.style.opacity = progress > 0.01 ? '1' : '0';
-                    cardEl.style.pointerEvents = progress > 0.85 ? 'auto' : 'none';
-                });
+                    const metaOp = intro.metaOpacity * scr.metaOutOpacity;
+                    const metaY = intro.metaOffsetY + scr.metaOutY;
+                    if (buildRef.current) {
+                        buildRef.current.style.transform = `translate3d(0, ${metaY}px, 0)`;
+                        buildRef.current.style.opacity = `${metaOp}`;
+                        buildRef.current.style.pointerEvents = metaOp > 0.25 ? 'auto' : 'none';
+                    }
+                    if (paraRef.current) {
+                        paraRef.current.style.transform = `translate3d(0, ${metaY}px, 0)`;
+                        paraRef.current.style.opacity = `${metaOp}`;
+                    }
+                    if (shadeRef.current) {
+                        shadeRef.current.style.opacity = layout.phone ? `${metaOp}` : '0';
+                    }
 
-                // Interactive Scroll Guide progress bar & chapter phase
-                if (guideBarRef.current) {
-                    guideBarRef.current.style.width = `${(eng.pCur * 100).toFixed(2)}%`;
-                }
-                const nextPhase = eng.pCur < 0.2 ? 1 : eng.pCur < 0.65 ? 2 : 3;
-                if (nextPhase !== eng.lastPhase) {
-                    eng.lastPhase = nextPhase;
-                    setGuidePhase(nextPhase);
+                    // Indigo Room pull-back layer (bounded wall extensions avoid Retina >16k GPU layer drop!)
+                    if (roomLayerRef.current) {
+                        roomLayerRef.current.style.opacity = scr.roomVisible && eng.roomKeyed ? '1' : '0';
+                        const roomTx = g.x - g.x * scr.S + ox * scr.S;
+                        const roomTy = scr.gy - g.y * scr.S + oy * scr.S;
+                        roomLayerRef.current.style.transform = `translate3d(${roomTx}px, ${roomTy}px, 0) scale(${scr.S})`;
+                    }
+
+                    // 4 Sliding Experience Role Cards
+                    cardPositions.forEach((pos, idx) => {
+                        const cardEl = cardRefs.current[idx];
+                        if (!cardEl) return;
+                        const progress = scr.cardProgress[idx] ?? 0;
+                        const offX = pos.side === 'left' ? -(pos.x + pos.width + 40) : W - pos.x + 40;
+                        const curX = lerp(pos.x + offX, pos.x, progress);
+                        cardEl.style.transform = `translate3d(${curX}px, 0, 0)`;
+                        cardEl.style.opacity = progress > 0.01 ? '1' : '0';
+                        cardEl.style.pointerEvents = progress > 0.85 ? 'auto' : 'none';
+                    });
+
+                    // Interactive Scroll Guide progress bar & chapter phase
+                    if (guideBarRef.current) {
+                        guideBarRef.current.style.width = `${(eng.pCur * 100).toFixed(2)}%`;
+                    }
+                    const nextPhase = eng.pCur < 0.2 ? 1 : eng.pCur < 0.65 ? 2 : 3;
+                    if (nextPhase !== eng.lastPhase) {
+                        eng.lastPhase = nextPhase;
+                        setGuidePhase(nextPhase);
+                    }
+
+                    eng.lastDrawnP = eng.pCur;
+                    eng.drawnLayoutVer = eng.layoutVer;
+                    eng.lastDrawnRoomKeyed = eng.roomKeyed;
+                    eng.offscreenSettled = offscreen;
                 }
             }
 
@@ -568,6 +601,18 @@ const Resume = () => {
         () => ({
             maskImage: 'linear-gradient(to bottom, transparent 54%, #000 58.9%)',
             WebkitMaskImage: 'linear-gradient(to bottom, transparent 54%, #000 58.9%)',
+        }),
+        []
+    );
+
+    const maskedTowerStyle = useMemo(
+        () => ({
+            maskImage: TOWER_MASK_SVG,
+            WebkitMaskImage: TOWER_MASK_SVG,
+            maskSize: '100% 100%',
+            WebkitMaskSize: '100% 100%',
+            maskRepeat: 'no-repeat',
+            WebkitMaskRepeat: 'no-repeat',
         }),
         []
     );
@@ -620,14 +665,7 @@ const Resume = () => {
                             src={RESUME_SKYLINE_ASSETS.heroPlateUrl}
                             alt=""
                             crossOrigin="anonymous"
-                            style={{
-                                maskImage: TOWER_MASK_SVG,
-                                WebkitMaskImage: TOWER_MASK_SVG,
-                                maskSize: '100% 100%',
-                                WebkitMaskSize: '100% 100%',
-                                maskRepeat: 'no-repeat',
-                                WebkitMaskRepeat: 'no-repeat',
-                            }}
+                            style={maskedTowerStyle}
                         />
                     </div>
 
@@ -781,47 +819,32 @@ const Resume = () => {
                         </div>
 
                         <div className="resume-exp-grid">
-                            {experience.map((job, idx) => (
-                                <Motion.div
+                            {experience.map((job) => (
+                                <article
                                     key={job.company}
-                                    initial={{ opacity: 0, y: 20 }}
-                                    whileInView={{ opacity: 1, y: 0 }}
-                                    viewport={{ once: true, margin: '-40px' }}
-                                    transition={{ duration: 0.45, delay: idx * 0.06 }}
+                                    className="resume-dossier-card"
                                 >
-                                    <LiquidGlass
-                                        as="article"
-                                        className="resume-dossier-card"
-                                        radius={18}
-                                        bevelDepth={14}
-                                        scale={26}
-                                        aberration={3}
-                                        frost={0.4}
-                                        tint={0.04}
-                                        tintRgb="10 14 28"
-                                    >
-                                        <div className="resume-card-head">
-                                            <div>
-                                                <h4>{job.role}</h4>
-                                                <strong>{job.company}</strong>
-                                            </div>
-                                            <span className="resume-duration-pill">
-                                                <Calendar size={12} />
-                                                {job.duration}
-                                            </span>
+                                    <div className="resume-card-head">
+                                        <div>
+                                            <h4>{job.role}</h4>
+                                            <strong>{job.company}</strong>
                                         </div>
-                                        <p>{job.description}</p>
-                                        {job.highlights && (
-                                            <div className="editorial-badge-group">
-                                                {job.highlights.map((h) => (
-                                                    <span key={h} className="editorial-badge">
-                                                        {h}
-                                                    </span>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </LiquidGlass>
-                                </Motion.div>
+                                        <span className="resume-duration-pill">
+                                            <Calendar size={12} />
+                                            {job.duration}
+                                        </span>
+                                    </div>
+                                    <p>{job.description}</p>
+                                    {job.highlights && (
+                                        <div className="editorial-badge-group">
+                                            {job.highlights.map((h) => (
+                                                <span key={h} className="editorial-badge">
+                                                    {h}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
+                                </article>
                             ))}
                         </div>
                     </div>
@@ -836,16 +859,9 @@ const Resume = () => {
 
                             <div className="resume-edu-list">
                                 {education.map((edu) => (
-                                    <LiquidGlass
+                                    <div
                                         key={edu.degree}
                                         className="resume-dossier-card"
-                                        radius={18}
-                                        bevelDepth={14}
-                                        scale={24}
-                                        aberration={3}
-                                        frost={0.4}
-                                        tint={0.04}
-                                        tintRgb="10 14 28"
                                     >
                                         <h4>{edu.degree}</h4>
                                         <strong>{edu.institution}</strong>
@@ -854,7 +870,7 @@ const Resume = () => {
                                             Bengaluru
                                         </span>
                                         <p>{edu.description || edu.desc}</p>
-                                    </LiquidGlass>
+                                    </div>
                                 ))}
                             </div>
                         </div>
@@ -865,16 +881,7 @@ const Resume = () => {
                                 <h3>ACHIEVEMENTS &amp; CERTIFICATIONS</h3>
                             </div>
 
-                            <LiquidGlass
-                                className="resume-dossier-card"
-                                radius={18}
-                                bevelDepth={14}
-                                scale={24}
-                                aberration={3}
-                                frost={0.4}
-                                tint={0.04}
-                                tintRgb="10 14 28"
-                            >
+                            <div className="resume-dossier-card">
                                 <span className="resume-sub-heading">ACADEMIC &amp; BUILDER HONORS</span>
                                 <ul className="resume-bullet-list">
                                     {achievements.map((item) => (
@@ -908,7 +915,7 @@ const Resume = () => {
                                         </li>
                                     ))}
                                 </ul>
-                            </LiquidGlass>
+                            </div>
                         </div>
                     </div>
                 </div>

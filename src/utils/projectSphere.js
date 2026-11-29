@@ -26,12 +26,12 @@ export function buildSpherePoints(count = 21) {
  * headline box width --hw, and canvas downscale cap for each breakpoint.
  */
 export function computeSphereLayout(vw, vh) {
-    const hr = vw <= 380 ? 0.38 : vw <= 640 ? 0.42 : 0.46;
-    const wr = vw <= 380 ? 0.48 : vw <= 640 ? 0.52 : 0.58;
-    const floor = vw <= 380 ? 108 : vw <= 640 ? 120 : 155;
+    const hr = vw <= 380 ? 0.34 : vw <= 640 ? 0.37 : 0.38;
+    const wr = vw <= 380 ? 0.43 : vw <= 640 ? 0.46 : 0.48;
+    const floor = vw <= 380 ? 98 : vw <= 640 ? 110 : 136;
 
-    const R = Math.max(floor, Math.min(480, vh * hr, vw * wr));
-    const scale = vw <= 380 ? 0.44 : vw <= 640 ? 0.46 : 0.47;
+    const R = Math.max(floor, Math.min(410, vh * hr, vw * wr));
+    const scale = vw <= 380 ? 0.44 : vw <= 640 ? 0.45 : 0.455;
     const cw = Math.round(Math.max(72, R * scale));
 
     const persp =
