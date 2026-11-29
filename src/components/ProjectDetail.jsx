@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { portfolioData } from '../data/portfolioData';
 import { projectScreenshots } from '../data/projectScreenshots';
+import { lockViewportScroll } from '../utils/scrollLock';
 import MagneticWrapper from './MagneticWrapper';
 
 const ProjectDetail = () => {
@@ -53,21 +54,8 @@ const ProjectDetail = () => {
 
     // Lock background scroll when lightbox modal is open without layout shift
     useEffect(() => {
-        if (!selectedImage) return;
-
-        const originalOverflow = document.body.style.overflow;
-        const originalPaddingRight = document.body.style.paddingRight;
-        const scrollBarWidth = window.innerWidth - document.documentElement.clientWidth;
-
-        document.body.style.overflow = 'hidden';
-        if (scrollBarWidth > 0) {
-            document.body.style.paddingRight = `${scrollBarWidth}px`;
-        }
-
-        return () => {
-            document.body.style.overflow = originalOverflow;
-            document.body.style.paddingRight = originalPaddingRight;
-        };
+        if (!selectedImage) return undefined;
+        return lockViewportScroll();
     }, [selectedImage]);
 
     // Keyboard navigation for lightbox

@@ -7,6 +7,7 @@ import { portfolioData } from '../data/portfolioData';
 import { projectScreenshots } from '../data/projectScreenshots';
 import VhsArchiveSection from './VhsArchiveSection';
 import { useIntro } from '../context/useIntro';
+import { lockViewportScroll } from '../utils/scrollLock';
 import { LiquidGlass } from './ui/LiquidGlass';
 import {
     LineReveal,
@@ -362,21 +363,8 @@ const Hero = () => {
 
     // Lock vertical scroll cleanly during active intro sequence; always restore on skip/done/unmount
     useEffect(() => {
-        if (!isIntroActive) return;
-
-        const originalOverflow = document.body.style.overflow;
-        const originalPadding = document.body.style.paddingRight;
-        const barWidth = window.innerWidth - document.documentElement.clientWidth;
-
-        document.body.style.overflow = 'hidden';
-        if (barWidth > 0) {
-            document.body.style.paddingRight = `${barWidth}px`;
-        }
-
-        return () => {
-            document.body.style.overflow = originalOverflow;
-            document.body.style.paddingRight = originalPadding;
-        };
+        if (!isIntroActive) return undefined;
+        return lockViewportScroll();
     }, [isIntroActive]);
 
     // Pause background rain loop when scrolled past hero or reduced motion

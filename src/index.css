@@ -7640,6 +7640,7 @@ body.about-valley-route footer {
     var(--vhs-sheet);
   color: var(--vhs-ink);
   overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 .vhs-detail-close {

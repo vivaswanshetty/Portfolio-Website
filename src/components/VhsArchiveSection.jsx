@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { ExternalLink } from 'lucide-react';
 import { buildVhsArchiveAtlas } from '../utils/vhsArchiveAtlas';
+import { lockViewportScroll } from '../utils/scrollLock';
 import {
     ARCHIVE_ITEM_COUNT,
     ARCHIVE_TOTAL_TAPES,
@@ -493,14 +494,10 @@ const VhsArchiveSection = () => {
         return () => window.removeEventListener('keydown', onKeyDown);
     }, [closeDetailSheet, openDetailSheet, stepShelf]);
 
-    // Lock body scroll cleanly while full-screen Detail Sheet is open
+    // Lock root viewport scroll (both <html> and <body>) cleanly while full-screen Detail Sheet is open
     useEffect(() => {
         if (!detailOpen) return undefined;
-        const prev = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
-        return () => {
-            document.body.style.overflow = prev;
-        };
+        return lockViewportScroll();
     }, [detailOpen]);
 
     // Scoped pointer + custom cursor tracking across section and portal detail sheet
