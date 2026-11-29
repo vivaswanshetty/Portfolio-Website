@@ -1432,7 +1432,6 @@ const Home = () => {
             <StatementManifestoSection />
             <CapabilitiesContrastBand />
             <StackingProjectsSection />
-            <KineticSeamDivider tone="crimson" label="ENTER THE ARCHIVE" />
             <QuickLinks />
         </div>
     );
