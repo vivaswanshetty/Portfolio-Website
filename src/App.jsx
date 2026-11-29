@@ -4,9 +4,9 @@ import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-route
 import { AnimatePresence, motion as Motion } from 'framer-motion';
 import Navbar from './components/Navbar';
 import Home from './components/Hero'; // Kept eager for instantaneous first paint
+import About from './components/About'; // Eager so /about portal renders instantaneously without suspense flicker
 
 // Code-split sub-routes for high performance and minimal initial bundle size
-const About = lazy(() => import('./components/About'));
 const Resume = lazy(() => import('./components/Resume'));
 const Projects = lazy(() => import('./components/Projects'));
 const ProjectDetail = lazy(() => import('./components/ProjectDetail'));
@@ -125,6 +125,13 @@ const AnimatedRoutes = () => {
     useEffect(() => {
         if (location.pathname !== '/' && isIntroActive) {
             ensureDoneForSubroute();
+        }
+        if (!location.pathname.startsWith('/projects')) {
+            try {
+                sessionStorage.removeItem('projects_from_detail');
+            } catch {
+                // ignore storage errors
+            }
         }
     }, [location.pathname, isIntroActive, ensureDoneForSubroute]);
 

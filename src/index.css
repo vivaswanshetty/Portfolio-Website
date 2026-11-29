@@ -6017,6 +6017,10 @@ body.about-valley-route {
   background-color: #000000 !important;
 }
 
+html.about-valley-locked-html {
+  background-color: #000000 !important;
+}
+
 html.about-valley-locked-html,
 body.about-valley-locked {
   height: 100vh;
@@ -6027,12 +6031,6 @@ body.about-valley-locked {
 
 body.about-valley-locked .site-footer {
   display: none !important;
-}
-
-body.valley-loading .navbar-main {
-  opacity: 0 !important;
-  pointer-events: none !important;
-  transition: opacity 0.6s ease;
 }
 
 body.about-valley-route footer {
@@ -6083,11 +6081,11 @@ body.about-valley-route footer {
 .valley-loader {
   position: fixed;
   inset: 0;
-  z-index: 1150;
+  z-index: 990;
   display: grid;
   place-items: center;
   background: #000000;
-  transition: opacity 1s ease;
+  transition: opacity 0.45s ease;
   pointer-events: none;
 }
 

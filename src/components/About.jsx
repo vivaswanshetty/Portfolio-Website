@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { motion as Motion, useInView } from 'framer-motion';
 import { ArrowRight, ArrowUp, Compass, Cpu, Zap } from 'lucide-react';
@@ -109,6 +110,7 @@ const About = () => {
 
     // Apply pure-black portal body state before first paint so no background peeks through
     useLayoutEffect(() => {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
         document.documentElement.classList.add('about-valley-locked-html');
         document.body.classList.add('about-valley-route', 'about-valley-locked', 'valley-loading');
         return () => {
@@ -259,10 +261,13 @@ const About = () => {
                 />
             </div>
 
-            {/* Loader Curtain with Single Pulsing 9u Cream Dot */}
-            <div className={`valley-loader${loaded ? ' gone' : ''}`} aria-hidden={loaded}>
-                <span />
-            </div>
+            {/* Loader Curtain with Single Pulsing 9u Cream Dot (portaled to body above footer/routes, below navbar) */}
+            {typeof document !== 'undefined' && createPortal(
+                <div className={`valley-loader${loaded ? ' gone' : ''}`} aria-hidden={loaded}>
+                    <span />
+                </div>,
+                document.body
+            )}
 
             {/* Section 1: Exclusive 100vh Entry Hero (scroll stays locked to Valley flight until #go arrow click) */}
             {!storyEntered && (

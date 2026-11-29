@@ -71,7 +71,7 @@ varying vec3 vColor;
 void main() {
     vPetals = aPetals;
     vIsLeaf = aIsLeaf;
-    vAngle = aAngle + sin(uTime * 0.45 + aPhase) * 0.12 + uWarp * (2.6 + aPhase);
+    vAngle = aAngle + sin(uTime * 0.2 + aPhase) * 0.07 + uWarp * (1.8 + aPhase * 0.7);
     vColor = aColor;
     vDisperse = uDisperse;
     vWarp = uWarp;
@@ -82,9 +82,9 @@ void main() {
     vec3 worldPos = vec3(position.x, position.y, uCameraZ + relZ);
 
     // Gentle living meadow breeze across stems & petals
-    float breeze = sin(uTime * 1.15 + aPhase + worldPos.x * 0.25) * 0.14;
+    float breeze = sin(uTime * 0.45 + aPhase + worldPos.x * 0.25) * 0.08;
     worldPos.x += breeze * (1.0 - aIsLeaf * 0.45);
-    worldPos.y += cos(uTime * 0.9 + aPhase) * 0.06;
+    worldPos.y += cos(uTime * 0.35 + aPhase) * 0.035;
 
     // Hover transition (on #go hover): flowers scatter upward & outward into floating glowing bokeh orbs
     worldPos += aDisperseDir * (uDisperse * (7.5 + 3.2 * sin(aPhase + uTime * 0.65)));
@@ -219,8 +219,8 @@ void main() {
     float relZ = mod(position.z - uCameraZ + halfLoop, uLoopLen) - halfLoop;
     vec3 pos = vec3(position.x, position.y, uCameraZ + relZ);
 
-    pos.x += sin(uTime * 0.45 + aPhase) * 1.3;
-    pos.y += mod(uTime * 0.35 + aPhase, 6.0) - 2.0;
+    pos.x += sin(uTime * 0.16 + aPhase) * 0.85;
+    pos.y += mod(uTime * 0.12 + aPhase, 6.0) - 2.0;
 
     float swirl = uWarp * (3.2 + aPhase);
     float sc = cos(swirl);
@@ -437,8 +437,11 @@ export class NightValleyEngine {
 
         requestAnimationFrame(() => {
             if (this.disposed) return;
-            this.onLoaded?.();
             this._loop();
+            requestAnimationFrame(() => {
+                if (this.disposed) return;
+                this.onLoaded?.();
+            });
         });
     }
 
@@ -666,8 +669,7 @@ export class NightValleyEngine {
         };
 
         this._onWheel = (e) => {
-            this.scrollVelocity += e.deltaY * 0.022;
-            this.scrollSurge = Math.min(1, this.scrollSurge + Math.min(0.35, Math.abs(e.deltaY) * 0.0025));
+            this._impulseScroll(e.deltaY, 0.006, 0.0009);
         };
 
         this._onTouchStart = (e) => {
@@ -680,8 +682,7 @@ export class NightValleyEngine {
             if (e.touches && e.touches[0] && lastTouchY !== null) {
                 const dy = lastTouchY - e.touches[0].clientY;
                 lastTouchY = e.touches[0].clientY;
-                this.scrollVelocity += dy * 0.062;
-                this.scrollSurge = Math.min(1, this.scrollSurge + Math.min(0.35, Math.abs(dy) * 0.005));
+                this._impulseScroll(dy, 0.016, 0.002);
             }
         };
 
@@ -721,9 +722,13 @@ export class NightValleyEngine {
         this.scrollDimTarget = Math.max(0, Math.min(1, dim));
     }
 
+    _impulseScroll(delta, velGain, surgeGain) {
+        this.scrollVelocity = Math.max(-3.2, Math.min(3.2, this.scrollVelocity + delta * velGain));
+        this.scrollSurge = Math.min(1, this.scrollSurge + Math.min(0.25, Math.abs(delta) * surgeGain));
+    }
+
     pulseScroll(delta = 0) {
-        this.scrollVelocity += delta * 0.022;
-        this.scrollSurge = Math.min(1, this.scrollSurge + Math.min(0.35, Math.abs(delta) * 0.0028));
+        this._impulseScroll(delta, 0.006, 0.001);
     }
 
     triggerWarpHole() {
@@ -750,7 +755,7 @@ export class NightValleyEngine {
         const elapsed = this.timer ? this.timer.getElapsed() : 0;
 
         this.introElapsed += dt;
-        const introT = Math.min(1, this.introElapsed / 0.9);
+        const introT = Math.min(1, this.introElapsed / 1.2);
         if (introT >= 1 && !this.introReported) {
             this.introReported = true;
             this.onIntroDone?.();
@@ -776,32 +781,32 @@ export class NightValleyEngine {
         this.mouseActiveValue += (this.mouseActiveTarget - this.mouseActiveValue) * Math.min(1, dt * 5.0);
 
         const flightActive = 1 - this.disperseValue;
-        const idleDrift = 2.6 * flightActive + wCurve * 34.0;
+        const idleDrift = 0.78 * flightActive * (1 - this.scrollDimValue * 0.45) + wCurve * 16.0;
         this.scrollVelocity *= Math.pow(0.08, dt);
         this.scrollSurge *= Math.pow(0.22, dt);
-        const speed = idleDrift + this.scrollVelocity * flightActive * 1.45;
+        const speed = idleDrift + this.scrollVelocity * flightActive * 0.55;
         this.travelDistance += speed * dt;
 
         const camZ = -this.travelDistance;
         const targetX = getValleyCenterX(camZ);
         const floorY = getValleyTerrainY(targetX, camZ);
-        const introDrop = (1 - Math.pow(introT, 2)) * 4.5;
-        const surgeDrop = this.scrollSurge * 0.72;
-        const camY = floorY + 3.25 - surgeDrop + Math.sin(elapsed * 0.45) * 0.14 + introDrop;
+        const introDrop = (1 - Math.pow(introT, 2)) * 2.2;
+        const surgeDrop = this.scrollSurge * 0.35;
+        const camY = floorY + 3.25 - surgeDrop + Math.sin(elapsed * 0.22) * 0.08 + introDrop;
 
         const lookZ = camZ - 16;
-        const lookX = getValleyCenterX(lookZ) + this.mouseTilt.x * 1.85;
-        const lookY = getValleyTerrainY(lookX, lookZ) + 0.18 - surgeDrop * 0.35 + this.mouseTilt.y * 1.15;
+        const lookX = getValleyCenterX(lookZ) + this.mouseTilt.x * 1.1;
+        const lookY = getValleyTerrainY(lookX, lookZ) + 0.18 - surgeDrop * 0.35 + this.mouseTilt.y * 0.75;
 
-        const targetFov = 56 + this.scrollSurge * 11.5 + wCurve * 36;
+        const targetFov = 56 + this.scrollSurge * 3.5 + wCurve * 12.0;
         if (Math.abs(this.camera.fov - targetFov) > 0.08) {
             this.camera.fov = targetFov;
             this.camera.updateProjectionMatrix();
         }
 
-        this.camera.position.set(targetX + this.mouseTilt.x * 0.45, camY, camZ);
+        this.camera.position.set(targetX + this.mouseTilt.x * 0.28, camY, camZ);
         this.camera.lookAt(lookX, lookY, lookZ);
-        this.camera.rotation.z = -this.mouseTilt.x * 0.045 + wCurve * Math.PI * 2.0;
+        this.camera.rotation.z = -this.mouseTilt.x * 0.02 + wCurve * 0.22;
 
         const aspect = this.camera.aspect || 16 / 9;
         this.floraUniforms.uTime.value = elapsed;

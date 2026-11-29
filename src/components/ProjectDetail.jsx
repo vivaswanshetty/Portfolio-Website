@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { useParams, Link, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useParams, Link } from 'react-router-dom';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { 
     ArrowLeft, ExternalLink, Github, Layers, Cpu, CheckCircle2, 
     Smartphone, Globe, ChevronLeft, ChevronRight, X, Maximize2, ShieldCheck, Zap
@@ -12,13 +12,43 @@ import MagneticWrapper from './MagneticWrapper';
 
 const ProjectDetail = () => {
     const { slug } = useParams();
-    const navigate = useNavigate();
     const [selectedImage, setSelectedImage] = useState(null);
     const [activeCategory, setActiveCategory] = useState('All');
 
-    // Scroll to top when project slug changes
+    const projectIndex = portfolioData.projects.findIndex(p => p.slug === slug);
+    const project = portfolioData.projects[projectIndex];
+    const screenshots = useMemo(() => projectScreenshots[slug] || [], [slug]);
+
+    const navigateLightbox = useCallback((dir) => {
+        if (!screenshots.length) return;
+        setSelectedImage((prev) => {
+            if (!prev) return prev;
+            const currentIdx = screenshots.findIndex((s) => s.src === prev.src);
+            const nextIdx = dir > 0
+                ? (currentIdx === -1 ? 0 : (currentIdx + 1) % screenshots.length)
+                : (currentIdx <= 0 ? screenshots.length - 1 : currentIdx - 1);
+            return screenshots[nextIdx];
+        });
+    }, [screenshots]);
+
+    const handleNextImage = (e) => {
+        if (e?.stopPropagation) e.stopPropagation();
+        navigateLightbox(1);
+    };
+
+    const handlePrevImage = (e) => {
+        if (e?.stopPropagation) e.stopPropagation();
+        navigateLightbox(-1);
+    };
+
+    // Scroll to top & remember case-study visit so returning to /projects skips replaying the eye intro
     useEffect(() => {
         window.scrollTo(0, 0);
+        try {
+            sessionStorage.setItem('projects_from_detail', '1');
+        } catch {
+            // ignore storage errors in restricted contexts
+        }
     }, [slug]);
 
     // Lock background scroll when lightbox modal is open without layout shift
@@ -38,10 +68,19 @@ const ProjectDetail = () => {
             document.body.style.overflow = originalOverflow;
             document.body.style.paddingRight = originalPaddingRight;
         };
-    }, [!!selectedImage]);
+    }, [selectedImage]);
 
-    const projectIndex = portfolioData.projects.findIndex(p => p.slug === slug);
-    const project = portfolioData.projects[projectIndex];
+    // Keyboard navigation for lightbox
+    useEffect(() => {
+        if (!selectedImage || !project) return;
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') setSelectedImage(null);
+            if (e.key === 'ArrowRight') navigateLightbox(1);
+            if (e.key === 'ArrowLeft') navigateLightbox(-1);
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [selectedImage, project, navigateLightbox]);
 
     // Fallback if slug not found
     if (!project) {
@@ -49,14 +88,13 @@ const ProjectDetail = () => {
             <div className="editorial-page-container" style={{ minHeight: '80vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
                 <h2 style={{ fontSize: '2rem', marginBottom: '1rem', fontFamily: 'var(--font-heading)', textTransform: 'uppercase' }}>Case Study Not Found</h2>
                 <p style={{ color: 'var(--text-muted)', marginBottom: '2rem' }}>The requested case study could not be located in the archive.</p>
-                <Link to="/projects" className="editorial-btn-primary">
+                <Link to="/projects" state={{ fromCaseStudy: true }} className="editorial-btn-primary">
                     <ArrowLeft size={16} style={{ marginRight: '8px' }} /> BACK TO PROJECTS
                 </Link>
             </div>
         );
     }
 
-    const screenshots = projectScreenshots[slug] || [];
     const isMobileApp = project.category === "Mobile Apps" || slug === "elevatex-mobile" || slug === "conquerone" || slug === "medfind";
     const isModalPortrait = isMobileApp && selectedImage?.category !== "Official Cover & Brand";
 
@@ -70,39 +108,10 @@ const ProjectDetail = () => {
     const prevProject = portfolioData.projects[(projectIndex - 1 + portfolioData.projects.length) % portfolioData.projects.length];
     const nextProject = portfolioData.projects[(projectIndex + 1) % portfolioData.projects.length];
 
-    // Lightbox navigation
-    const handleNextImage = (e) => {
-        if (e && e.stopPropagation) e.stopPropagation();
-        if (!screenshots.length) return;
-        const currentIdx = screenshots.findIndex(s => s.src === selectedImage?.src);
-        const nextIdx = currentIdx === -1 ? 0 : (currentIdx + 1) % screenshots.length;
-        setSelectedImage(screenshots[nextIdx]);
-    };
-
-    const handlePrevImage = (e) => {
-        if (e && e.stopPropagation) e.stopPropagation();
-        if (!screenshots.length) return;
-        const currentIdx = screenshots.findIndex(s => s.src === selectedImage?.src);
-        const prevIdx = currentIdx <= 0 ? screenshots.length - 1 : currentIdx - 1;
-        setSelectedImage(screenshots[prevIdx]);
-    };
-
-    // Keyboard navigation for lightbox
-    useEffect(() => {
-        const handleKeyDown = (e) => {
-            if (!selectedImage) return;
-            if (e.key === 'Escape') setSelectedImage(null);
-            if (e.key === 'ArrowRight') handleNextImage(e);
-            if (e.key === 'ArrowLeft') handlePrevImage(e);
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [selectedImage, screenshots]);
-
     return (
         <div className="editorial-page-container" style={{ position: 'relative' }}>
             {/* Top Waypoint Navigation */}
-            <motion.div 
+            <Motion.div 
                 initial={{ opacity: 0, y: -15 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5 }}
@@ -115,7 +124,7 @@ const ProjectDetail = () => {
                     marginBottom: '3rem'
                 }}
             >
-                <Link to="/projects" className="editorial-btn-secondary" style={{ fontSize: '0.78rem' }}>
+                <Link to="/projects" state={{ fromCaseStudy: true }} className="editorial-btn-secondary" style={{ fontSize: '0.78rem' }}>
                     <ArrowLeft size={14} /> BACK TO ARCHIVE
                 </Link>
 
@@ -124,10 +133,10 @@ const ProjectDetail = () => {
                     <span>/</span>
                     <span style={{ color: '#ffffff', fontWeight: 700 }}>{project.title}</span>
                 </div>
-            </motion.div>
+            </Motion.div>
 
             {/* Case Study Opening Header */}
-            <motion.div
+            <Motion.div
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6 }}
@@ -210,7 +219,7 @@ const ProjectDetail = () => {
 
                 {/* Cinematic Hero Cover Showcase Banner */}
                 {project.image && (
-                    <motion.div
+                    <Motion.div
                         initial={{ opacity: 0, scale: 0.98 }}
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ duration: 0.7, delay: 0.15 }}
@@ -252,14 +261,14 @@ const ProjectDetail = () => {
                                 style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                             />
                         </div>
-                    </motion.div>
+                    </Motion.div>
                 )}
 
                 {/* Quantitative Impact Metrics */}
                 {project.metrics && (
                     <div className="editorial-stat-grid" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(220px, 1fr))`, gap: '1.25rem' }}>
                         {project.metrics.map((m, idx) => (
-                            <motion.div
+                            <Motion.div
                                 key={idx}
                                 className="editorial-stat-card"
                                 initial={{ opacity: 0, y: 20 }}
@@ -268,11 +277,11 @@ const ProjectDetail = () => {
                             >
                                 <span className="editorial-stat-number">{m.val}</span>
                                 <span className="editorial-stat-label">0{idx + 1} / {m.label}</span>
-                            </motion.div>
+                            </Motion.div>
                         ))}
                     </div>
                 )}
-            </motion.div>
+            </Motion.div>
 
             {/* Interactive Screenshot Showcase Gallery */}
             {screenshots.length > 0 && (
@@ -324,7 +333,7 @@ const ProjectDetail = () => {
                         gap: '2rem' 
                     }}>
                         {filteredScreenshots.map((item, idx) => (
-                            <motion.div
+                            <Motion.div
                                 key={idx}
                                 className="editorial-card"
                                 style={{ padding: 0, overflow: 'hidden', cursor: 'pointer' }}
@@ -382,7 +391,7 @@ const ProjectDetail = () => {
                                         {item.description}
                                     </p>
                                 </div>
-                            </motion.div>
+                            </Motion.div>
                         ))}
                     </div>
                 </section>
@@ -391,7 +400,7 @@ const ProjectDetail = () => {
             {/* Architecture & Engineering Deep-Dive */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '2.5rem', marginBottom: '5rem' }}>
                 {/* System Architecture */}
-                <motion.div
+                <Motion.div
                     className="editorial-card"
                     initial={{ opacity: 0, y: 30 }}
                     whileInView={{ opacity: 1, y: 0 }}
@@ -441,10 +450,10 @@ const ProjectDetail = () => {
                             ))}
                         </div>
                     </div>
-                </motion.div>
+                </Motion.div>
 
                 {/* Engineering Hurdles Solved */}
-                <motion.div
+                <Motion.div
                     className="editorial-card"
                     initial={{ opacity: 0, y: 30 }}
                     whileInView={{ opacity: 1, y: 0 }}
@@ -504,7 +513,7 @@ const ProjectDetail = () => {
                         <ShieldCheck size={16} />
                         <span>PRODUCTION QUALITY & INTEGRITY ASSURANCE</span>
                     </div>
-                </motion.div>
+                </Motion.div>
             </div>
 
             {/* Next / Previous Project Navigation Waypoint */}
@@ -532,7 +541,7 @@ const ProjectDetail = () => {
             {typeof document !== 'undefined' && createPortal(
                 <AnimatePresence>
                     {selectedImage && (
-                        <motion.div
+                        <Motion.div
                             className="lightbox-overlay"
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
@@ -637,7 +646,7 @@ const ProjectDetail = () => {
                             )}
 
                             {/* Scrollable Liquid Glass Center Modal Card */}
-                            <motion.div
+                            <Motion.div
                                 initial={{ scale: 0.98, opacity: 0 }}
                                 animate={{ scale: 1, opacity: 1 }}
                                 exit={{ scale: 0.98, opacity: 0 }}
@@ -745,8 +754,8 @@ const ProjectDetail = () => {
                                         {selectedImage.description}
                                     </p>
                                 </div>
-                            </motion.div>
-                        </motion.div>
+                            </Motion.div>
+                        </Motion.div>
                     )}
                 </AnimatePresence>,
                 document.body

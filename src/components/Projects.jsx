@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, ExternalLink, Github, Layers, LayoutGrid, Search, X } from 'lucide-react';
 import portraitImg from '../assets/vivaswan_portrait.webp';
 import { portfolioData } from '../data/portfolioData';
@@ -37,7 +37,19 @@ function preloadImage(src) {
     });
 }
 
+function shouldSkipEyeIntro(location) {
+    if (typeof window === 'undefined') return false;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return true;
+    if (location?.state?.fromCaseStudy) return true;
+    try {
+        return sessionStorage.getItem('projects_from_detail') === '1';
+    } catch {
+        return false;
+    }
+}
+
 const Projects = () => {
+    const location = useLocation();
     const navigate = useNavigate();
     const stageRef = useRef(null);
     const worldRef = useRef(null);
@@ -54,11 +66,9 @@ const Projects = () => {
 
     const spherePoints = useMemo(() => buildSpherePoints(PROJECTS_SPHERE_ITEMS.length), []);
 
+    const [skipIntroOnMount] = useState(() => shouldSkipEyeIntro(location));
     const [imagesReady, setImagesReady] = useState(false);
-    const [introMounted, setIntroMounted] = useState(() => {
-        if (typeof window === 'undefined') return false;
-        return !window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-    });
+    const [introMounted, setIntroMounted] = useState(() => !skipIntroOnMount);
 
     const [spotlightIdx, setSpotlightIdx] = useState(-1);
     const [gridOpen, setGridOpen] = useState(false);
@@ -150,12 +160,17 @@ const Projects = () => {
     useEffect(() => {
         const html = document.documentElement;
         const body = document.body;
-        const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+        const skipIntro = skipIntroOnMount;
 
         html.classList.add('projects-html');
         body.classList.add('projects-archive');
-        if (prefersReduced) {
+        if (skipIntro) {
             body.classList.add('revealed');
+            try {
+                sessionStorage.removeItem('projects_from_detail');
+            } catch {
+                // ignore storage errors
+            }
         } else {
             body.classList.add('locked', 'projects-intro');
             html.style.overflow = 'hidden';
@@ -202,12 +217,12 @@ const Projects = () => {
             body.style.removeProperty('--cw');
             body.style.removeProperty('--hw');
         };
-    }, [applySphereLayout]);
+    }, [applySphereLayout, skipIntroOnMount]);
 
     // Preload 21 project images silently in background while opening directly into #intro film -> black veil -> sphere
     useEffect(() => {
         let cancelled = false;
-        const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+        const skipIntro = skipIntroOnMount;
 
         let revealScheduleTimer = null;
         let veilDoneTimer = null;
@@ -332,7 +347,10 @@ const Projects = () => {
             if (!cancelled) setImagesReady(true);
         });
 
-        if (prefersReduced || !video) {
+        if (skipIntro) {
+            introRevealed = true;
+            applySphereLayout(true);
+        } else if (!video) {
             revealFromIntro();
         } else {
             video.muted = true;
@@ -373,7 +391,7 @@ const Projects = () => {
                 video.removeEventListener('error', onVideoError);
             }
         };
-    }, [applySphereLayout]);
+    }, [applySphereLayout, skipIntroOnMount]);
 
     // Main 60 FPS Camera, Gentle Orbital Drift, Spotlight Zoom Focus, and Deep Zoom Portal to Overview Grid
     useEffect(() => {
