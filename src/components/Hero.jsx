@@ -1376,12 +1376,12 @@ const QuickLinks = () => {
                     top: '-10%',
                     left: '-20vw',
                     right: '-20vw',
-                    bottom: '-15%',
+                    bottom: 0,
                     zIndex: 0,
                     pointerEvents: 'none',
                     overflow: 'hidden',
-                    maskImage: 'radial-gradient(ellipse 75% 65% at 50% 50%, black 25%, transparent 85%)',
-                    WebkitMaskImage: 'radial-gradient(ellipse 75% 65% at 50% 50%, black 25%, transparent 85%)',
+                    maskImage: 'radial-gradient(ellipse 70% 58% at 50% 44%, black 18%, transparent 76%)',
+                    WebkitMaskImage: 'radial-gradient(ellipse 70% 58% at 50% 44%, black 18%, transparent 76%)',
                 }}
             >
                 <img

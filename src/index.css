@@ -977,7 +977,13 @@ p {
   position: relative;
   width: 100%;
   min-height: 100vh;
-  background-color: var(--bg-color);
+  background: linear-gradient(
+    to bottom,
+    #060709 0%,
+    #060709 calc(100% - 280px),
+    rgba(6, 7, 9, 0.72) calc(100% - 130px),
+    transparent 100%
+  );
   overflow-x: clip;
 }
 
