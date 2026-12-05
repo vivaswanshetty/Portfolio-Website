@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Loader2, CheckCircle2, AlertCircle, RefreshCw, Copy, Check, ArrowUpRight } from 'lucide-react';
 import { portfolioData } from '../data/portfolioData';
+import { lockViewportScroll } from '../utils/scrollLock';
 
 const CONTACT_PORTAL_VIDEO_URL =
     'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260808_112712_da9d53df-6d27-4b12-bdf6-aa9dc2622bdf.mp4';
@@ -35,6 +37,9 @@ const Contact = () => {
     const videoRef = useRef(null);
     const triggerBtnRef = useRef(null);
     const nameInputRef = useRef(null);
+    const modalRef = useRef(null);
+    const modalCloseBtnRef = useRef(null);
+    const copyTimerRef = useRef(null);
 
     const [composerOpen, setComposerOpen] = useState(false);
     const [copied, setCopied] = useState(false);
@@ -62,16 +67,23 @@ const Contact = () => {
 
     useEffect(() => {
         const video = videoRef.current;
-        if (video) {
-            video.muted = true;
-            video.defaultMuted = true;
-            video.playsInline = true;
-            const playPromise = video.play();
-            if (playPromise && typeof playPromise.catch === 'function') {
-                playPromise.catch(() => {});
-            }
+        if (!video) return undefined;
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+        if (reduced) {
+            video.pause();
+            return undefined;
         }
+        video.muted = true;
+        video.defaultMuted = true;
+        video.playsInline = true;
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => {});
+        }
+        return undefined;
     }, []);
+
+    useEffect(() => () => clearTimeout(copyTimerRef.current), []);
 
     const closeComposer = useCallback(() => {
         setComposerOpen(false);
@@ -80,6 +92,8 @@ const Contact = () => {
 
     useEffect(() => {
         if (!composerOpen) return undefined;
+        document.body.classList.add('contact-modal-open');
+        const unlock = lockViewportScroll();
         const focusTimer = setTimeout(() => {
             nameInputRef.current?.focus();
         }, 40);
@@ -87,20 +101,47 @@ const Contact = () => {
             if (e.key === 'Escape') {
                 e.preventDefault();
                 closeComposer();
+                return;
+            }
+            if (e.key === 'Tab' && modalRef.current) {
+                const focusables = Array.from(
+                    modalRef.current.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+                );
+                if (focusables.length === 0) return;
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+                if (e.shiftKey) {
+                    if (document.activeElement === first || !modalRef.current.contains(document.activeElement)) {
+                        e.preventDefault();
+                        last.focus();
+                    }
+                } else if (document.activeElement === last || !modalRef.current.contains(document.activeElement)) {
+                    e.preventDefault();
+                    first.focus();
+                }
             }
         };
         window.addEventListener('keydown', onKeyDown);
         return () => {
             clearTimeout(focusTimer);
             window.removeEventListener('keydown', onKeyDown);
+            document.body.classList.remove('contact-modal-open');
+            unlock();
         };
     }, [composerOpen, closeComposer]);
+
+    useEffect(() => {
+        if (composerOpen && status === 'success') {
+            modalCloseBtnRef.current?.focus();
+        }
+    }, [composerOpen, status]);
 
     const handleCopyEmail = async () => {
         try {
             await navigator.clipboard.writeText(email);
             setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
+            clearTimeout(copyTimerRef.current);
+            copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
         } catch {
             // clipboard fallback unavailable
         }
@@ -281,160 +322,165 @@ const Contact = () => {
                 </a>
             </nav>
 
-            {/* Minimal Composer Overlay Triggered by Primary White Pill CTA */}
-            {composerOpen && (
-                <div
-                    className="contact-modal-backdrop"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="contact-composer-title"
-                >
-                    <div className="contact-modal-scrim" onClick={closeComposer} />
+            {/* Minimal Composer Overlay Triggered by Primary White Pill CTA (portaled above navbar/drone) */}
+            {composerOpen &&
+                typeof document !== 'undefined' &&
+                createPortal(
+                    <div
+                        ref={modalRef}
+                        className="contact-modal-backdrop"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="contact-composer-title"
+                    >
+                        <div className="contact-modal-scrim" onClick={closeComposer} />
 
-                    <div className="contact-modal-panel">
-                        <div className="contact-modal-head">
-                            <div>
-                                <span className="contact-modal-kicker">Direct Transmission · Bengaluru</span>
-                                <h2 id="contact-composer-title" className="contact-modal-title">
-                                    Send a <span>Message</span>
-                                </h2>
+                        <div className="contact-modal-panel">
+                            <div className="contact-modal-head">
+                                <div>
+                                    <span className="contact-modal-kicker">Direct Transmission · Bengaluru</span>
+                                    <h2 id="contact-composer-title" className="contact-modal-title">
+                                        Send a <span>Message</span>
+                                    </h2>
+                                </div>
+                                <button
+                                    ref={modalCloseBtnRef}
+                                    type="button"
+                                    className="contact-modal-close"
+                                    aria-label="Close message composer"
+                                    onClick={closeComposer}
+                                >
+                                    <X size={18} />
+                                </button>
                             </div>
-                            <button
-                                type="button"
-                                className="contact-modal-close"
-                                aria-label="Close message composer"
-                                onClick={closeComposer}
-                            >
-                                <X size={18} />
-                            </button>
-                        </div>
 
-                        {status === 'success' ? (
-                            <div className="contact-modal-success">
-                                <div className="contact-modal-success-icon">
-                                    <CheckCircle2 size={28} color="#ef4444" />
-                                </div>
-                                <h3>Message Dispatched</h3>
-                                <p>
-                                    Your note has been routed directly to Vivaswan&apos;s inbox. Expect a reply within 24 hours.
-                                </p>
-                                <div className="contact-modal-success-actions">
-                                    <button type="button" className="contact-pill-inline" onClick={handleReset}>
-                                        <RefreshCw size={14} />
-                                        <span>Send Another</span>
-                                    </button>
-                                    <button type="button" className="contact-ghost-inline" onClick={closeComposer}>
-                                        Done
-                                    </button>
-                                </div>
-                            </div>
-                        ) : (
-                            <form className="contact-modal-form" onSubmit={handleSubmit} noValidate>
-                                {status === 'error' && (
-                                    <div className="contact-modal-alert" role="alert">
-                                        <AlertCircle size={16} style={{ flexShrink: 0 }} />
-                                        <span>{errorMessage}</span>
+                            {status === 'success' ? (
+                                <div className="contact-modal-success">
+                                    <div className="contact-modal-success-icon">
+                                        <CheckCircle2 size={28} color="#ef4444" />
                                     </div>
-                                )}
-
-                                <div className="contact-modal-row">
-                                    <label className="contact-field">
-                                        <span>Name *</span>
-                                        <input
-                                            ref={nameInputRef}
-                                            type="text"
-                                            name="name"
-                                            value={formData.name}
-                                            onChange={handleChange}
-                                            placeholder="Alex Morgan"
-                                            disabled={status === 'submitting'}
-                                            className={errors.name ? 'error' : ''}
-                                        />
-                                        {errors.name && <small>{errors.name}</small>}
-                                    </label>
-
-                                    <label className="contact-field">
-                                        <span>Email *</span>
-                                        <input
-                                            type="email"
-                                            name="email"
-                                            value={formData.email}
-                                            onChange={handleChange}
-                                            placeholder="alex@company.com"
-                                            disabled={status === 'submitting'}
-                                            className={errors.email ? 'error' : ''}
-                                        />
-                                        {errors.email && <small>{errors.email}</small>}
-                                    </label>
-                                </div>
-
-                                <label className="contact-field">
-                                    <span>Subject (Optional)</span>
-                                    <input
-                                        type="text"
-                                        name="subject"
-                                        value={formData.subject}
-                                        onChange={handleChange}
-                                        placeholder="Technical leadership, product build, or collaboration"
-                                        disabled={status === 'submitting'}
-                                    />
-                                </label>
-
-                                <label className="contact-field">
-                                    <span>Message *</span>
-                                    <textarea
-                                        name="message"
-                                        rows={4}
-                                        value={formData.message}
-                                        onChange={handleChange}
-                                        placeholder="Outline your vision, technical requirements, or collaboration scope..."
-                                        disabled={status === 'submitting'}
-                                        className={errors.message ? 'error' : ''}
-                                    />
-                                    {errors.message && <small>{errors.message}</small>}
-                                </label>
-
-                                <div className="contact-modal-foot">
-                                    <div className="contact-modal-direct">
-                                        <button
-                                            type="button"
-                                            className="contact-copy-btn"
-                                            onClick={handleCopyEmail}
-                                        >
-                                            {copied ? <Check size={13} /> : <Copy size={13} />}
-                                            <span>{copied ? 'Copied email' : email}</span>
+                                    <h3>Message Dispatched</h3>
+                                    <p>
+                                        Your note has been routed directly to Vivaswan&apos;s inbox. Expect a reply within 24 hours.
+                                    </p>
+                                    <div className="contact-modal-success-actions">
+                                        <button type="button" className="contact-pill-inline" onClick={handleReset}>
+                                            <RefreshCw size={14} />
+                                            <span>Send Another</span>
                                         </button>
-                                        <a
-                                            href={`https://mail.google.com/mail/?view=cm&fs=1&to=${email}`}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="contact-gmail-link"
-                                        >
-                                            <span>Open Gmail</span>
-                                            <ArrowUpRight size={13} />
-                                        </a>
+                                        <button type="button" className="contact-ghost-inline" onClick={closeComposer}>
+                                            Done
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <form className="contact-modal-form" onSubmit={handleSubmit} noValidate>
+                                    {status === 'error' && (
+                                        <div className="contact-modal-alert" role="alert">
+                                            <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                                            <span>{errorMessage}</span>
+                                        </div>
+                                    )}
+
+                                    <div className="contact-modal-row">
+                                        <label className="contact-field">
+                                            <span>Name *</span>
+                                            <input
+                                                ref={nameInputRef}
+                                                type="text"
+                                                name="name"
+                                                value={formData.name}
+                                                onChange={handleChange}
+                                                placeholder="Alex Morgan"
+                                                disabled={status === 'submitting'}
+                                                className={errors.name ? 'error' : ''}
+                                            />
+                                            {errors.name && <small>{errors.name}</small>}
+                                        </label>
+
+                                        <label className="contact-field">
+                                            <span>Email *</span>
+                                            <input
+                                                type="email"
+                                                name="email"
+                                                value={formData.email}
+                                                onChange={handleChange}
+                                                placeholder="alex@company.com"
+                                                disabled={status === 'submitting'}
+                                                className={errors.email ? 'error' : ''}
+                                            />
+                                            {errors.email && <small>{errors.email}</small>}
+                                        </label>
                                     </div>
 
-                                    <button
-                                        type="submit"
-                                        disabled={status === 'submitting'}
-                                        className="contact-pill-inline"
-                                    >
-                                        {status === 'submitting' ? (
-                                            <>
-                                                <Loader2 size={15} className="contact-spin" />
-                                                <span>Sending...</span>
-                                            </>
-                                        ) : (
-                                            <span>Send Message</span>
-                                        )}
-                                    </button>
-                                </div>
-                            </form>
-                        )}
-                    </div>
-                </div>
-            )}
+                                    <label className="contact-field">
+                                        <span>Subject (Optional)</span>
+                                        <input
+                                            type="text"
+                                            name="subject"
+                                            value={formData.subject}
+                                            onChange={handleChange}
+                                            placeholder="Technical leadership, product build, or collaboration"
+                                            disabled={status === 'submitting'}
+                                        />
+                                    </label>
+
+                                    <label className="contact-field">
+                                        <span>Message *</span>
+                                        <textarea
+                                            name="message"
+                                            rows={4}
+                                            value={formData.message}
+                                            onChange={handleChange}
+                                            placeholder="Outline your vision, technical requirements, or collaboration scope..."
+                                            disabled={status === 'submitting'}
+                                            className={errors.message ? 'error' : ''}
+                                        />
+                                        {errors.message && <small>{errors.message}</small>}
+                                    </label>
+
+                                    <div className="contact-modal-foot">
+                                        <div className="contact-modal-direct">
+                                            <button
+                                                type="button"
+                                                className="contact-copy-btn"
+                                                onClick={handleCopyEmail}
+                                            >
+                                                {copied ? <Check size={13} /> : <Copy size={13} />}
+                                                <span>{copied ? 'Copied email' : email}</span>
+                                            </button>
+                                            <a
+                                                href={`https://mail.google.com/mail/?view=cm&fs=1&to=${email}`}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className="contact-gmail-link"
+                                            >
+                                                <span>Open Gmail</span>
+                                                <ArrowUpRight size={13} />
+                                            </a>
+                                        </div>
+
+                                        <button
+                                            type="submit"
+                                            disabled={status === 'submitting'}
+                                            className="contact-pill-inline"
+                                        >
+                                            {status === 'submitting' ? (
+                                                <>
+                                                    <Loader2 size={15} className="contact-spin" />
+                                                    <span>Sending...</span>
+                                                </>
+                                            ) : (
+                                                <span>Send Message</span>
+                                            )}
+                                        </button>
+                                    </div>
+                                </form>
+                            )}
+                        </div>
+                    </div>,
+                    document.body
+                )}
         </div>
     );
 };

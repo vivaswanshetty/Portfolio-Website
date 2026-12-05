@@ -10,22 +10,34 @@ export const GlobalAudioProvider = ({ children }) => {
     const userMutedRef = useRef(false);
     const duckRef = useRef(false);
     const fadeRafRef = useRef(null);
+    const detachUnlockRef = useRef(() => {});
 
     const [userMuted, setUserMuted] = useState(false);
     const [isPlaying, setIsPlaying] = useState(false);
 
     const rampVolumeTo = useCallback((target) => {
         if (fadeRafRef.current) cancelAnimationFrame(fadeRafRef.current);
+        let frames = 0;
         const step = () => {
             const el = audioRef.current;
-            if (!el) return;
-            const diff = target - el.volume;
-            if (Math.abs(diff) < 0.005) {
+            if (!el) {
+                fadeRafRef.current = null;
+                return;
+            }
+            const before = el.volume;
+            const diff = target - before;
+            if (Math.abs(diff) < 0.005 || frames++ > 120) {
                 el.volume = target;
                 fadeRafRef.current = null;
                 return;
             }
-            el.volume = Math.max(0, Math.min(1, el.volume + diff * 0.14));
+            const nextVol = Math.max(0, Math.min(1, before + diff * 0.14));
+            el.volume = nextVol;
+            // Bail out on platforms (e.g. iOS/iPadOS Safari) where HTMLMediaElement.volume is read-only
+            if (Math.abs(el.volume - before) < 1e-6) {
+                fadeRafRef.current = null;
+                return;
+            }
             fadeRafRef.current = requestAnimationFrame(step);
         };
         fadeRafRef.current = requestAnimationFrame(step);
@@ -58,6 +70,7 @@ export const GlobalAudioProvider = ({ children }) => {
             });
             window.removeEventListener('focus', attemptAutoplay);
         };
+        detachUnlockRef.current = detachUnlock;
 
         function handleFirstInteraction(e) {
             const target = e?.target;
@@ -119,6 +132,7 @@ export const GlobalAudioProvider = ({ children }) => {
 
         return () => {
             detachUnlock();
+            detachUnlockRef.current = () => {};
             if (fadeRafRef.current) cancelAnimationFrame(fadeRafRef.current);
             audio.removeEventListener('canplaythrough', attemptAutoplay);
             audio.removeEventListener('play', syncPlaybackUI);
@@ -139,7 +153,9 @@ export const GlobalAudioProvider = ({ children }) => {
             return next;
         }
 
-        // If browser blocked initial autoplay (paused or muted), first click starts playback instead of muting
+        detachUnlockRef.current();
+
+        // If browser blocked initial autoplay (paused or muted), click starts playback
         if (audio.paused || audio.muted) {
             userMutedRef.current = false;
             setUserMuted(false);
@@ -172,9 +188,11 @@ export const GlobalAudioProvider = ({ children }) => {
         [rampVolumeTo]
     );
 
-    // Keep speaker indicator visibly ON initially (only showing muted when visitor clicks mute)
+    // Keep mute status honest: reflect blocked/paused playback so button label matches action
+    const effectiveMuted = userMuted || !isPlaying;
+
     return (
-        <GlobalAudioContext.Provider value={{ isMuted: userMuted, isPlaying, toggleMute, setDuck }}>
+        <GlobalAudioContext.Provider value={{ isMuted: effectiveMuted, isPlaying, toggleMute, setDuck }}>
             {children}
         </GlobalAudioContext.Provider>
     );

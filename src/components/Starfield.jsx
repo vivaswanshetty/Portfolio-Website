@@ -168,7 +168,11 @@ const Starfield = () => {
 
         const vs = compile(gl.VERTEX_SHADER, VERTEX_SHADER);
         const fs = compile(gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
-        if (!vs || !fs) return undefined;
+        if (!vs || !fs) {
+            if (vs) gl.deleteShader(vs);
+            if (fs) gl.deleteShader(fs);
+            return undefined;
+        }
 
         const program = gl.createProgram();
         gl.attachShader(program, vs);
@@ -197,35 +201,20 @@ const Starfield = () => {
         const mouse = { tx: 0, ty: 0, sx: 0, sy: 0 };
         let scrollZoom = 0;
 
-        const resize = () => {
-            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-            const w = Math.max(1, Math.floor(window.innerWidth * dpr));
-            const h = Math.max(1, Math.floor(window.innerHeight * dpr));
-            if (canvas.width !== w || canvas.height !== h) {
-                canvas.width = w;
-                canvas.height = h;
-                gl.viewport(0, 0, w, h);
-            }
-        };
-
-        const onMove = (e) => {
-            mouse.tx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
-            mouse.ty = -((e.clientY / Math.max(1, window.innerHeight)) * 2 - 1);
-        };
-
-        resize();
-        window.addEventListener('resize', resize, { passive: true });
-        window.addEventListener('pointermove', onMove, { passive: true });
-
         const prefersReduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
         const start = performance.now();
+        let lastNow = start;
         let rafId = null;
+        let contextLost = false;
 
-        const drawFrame = (elapsedSec) => {
+        const drawFrame = (elapsedSec, dt = 0.016) => {
+            if (contextLost) return;
+            const kScroll = prefersReduced ? 1 : 1 - Math.exp(-5 * dt);
+            const kMouse = prefersReduced ? 1 : 1 - Math.exp(-3.2 * dt);
             const targetScroll = Math.min(1, window.scrollY / Math.max(1, window.innerHeight * 1.1));
-            scrollZoom += (targetScroll - scrollZoom) * 0.08;
-            mouse.sx += (mouse.tx - mouse.sx) * 0.05;
-            mouse.sy += (mouse.ty - mouse.sy) * 0.05;
+            scrollZoom += (targetScroll - scrollZoom) * kScroll;
+            mouse.sx += (mouse.tx - mouse.sx) * kMouse;
+            mouse.sy += (mouse.ty - mouse.sy) * kMouse;
 
             gl.uniform2f(uRes, canvas.width, canvas.height);
             gl.uniform1f(uTime, elapsedSec);
@@ -234,14 +223,52 @@ const Starfield = () => {
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         };
 
+        const resize = () => {
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+            const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+            if (canvas.width !== w || canvas.height !== h) {
+                canvas.width = w;
+                canvas.height = h;
+                gl.viewport(0, 0, w, h);
+                if (prefersReduced) {
+                    drawFrame(4.0, 0.016);
+                }
+            }
+        };
+
+        const onMove = (e) => {
+            if (prefersReduced || e.pointerType === 'touch') return;
+            mouse.tx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+            mouse.ty = -((e.clientY / Math.max(1, window.innerHeight)) * 2 - 1);
+        };
+
+        const onContextLost = (e) => {
+            e.preventDefault();
+            contextLost = true;
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+            }
+        };
+
+        resize();
+        window.addEventListener('resize', resize, { passive: true });
+        window.addEventListener('pointermove', onMove, { passive: true });
+        canvas.addEventListener('webglcontextlost', onContextLost, false);
+
         if (prefersReduced) {
-            drawFrame(4.0);
+            drawFrame(4.0, 0.016);
         } else {
             const loop = (now) => {
-                if (!document.hidden) {
-                    drawFrame((now - start) * 0.001);
+                const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+                lastNow = now;
+                if (!document.hidden && !contextLost) {
+                    drawFrame((now - start) * 0.001, dt);
                 }
-                rafId = requestAnimationFrame(loop);
+                if (!contextLost) {
+                    rafId = requestAnimationFrame(loop);
+                }
             };
             rafId = requestAnimationFrame(loop);
         }
@@ -250,6 +277,7 @@ const Starfield = () => {
             if (rafId) cancelAnimationFrame(rafId);
             window.removeEventListener('resize', resize);
             window.removeEventListener('pointermove', onMove);
+            canvas.removeEventListener('webglcontextlost', onContextLost);
             gl.deleteBuffer(buf);
             gl.deleteProgram(program);
             gl.deleteShader(vs);

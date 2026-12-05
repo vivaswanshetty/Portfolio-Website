@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import {
     Github, Linkedin, Mail, MapPin, ArrowUpRight, Instagram,
     Copy, ArrowUp, Clock, CheckCheck
 } from 'lucide-react';
 import { portfolioData } from '../data/portfolioData';
-import { useToast } from '../context/ToastContext';
+import { useToast } from '../context/useToast';
 import vLogo from '../assets/logos/v-logo.webp';
 import MagneticWrapper from './MagneticWrapper';
 
@@ -23,6 +23,9 @@ const Footer = () => {
     const { showToast } = useToast();
     const [copied, setCopied] = useState(false);
     const [bengaluruTime, setBengaluruTime] = useState('');
+    const copyTimerRef = useRef(null);
+
+    useEffect(() => () => clearTimeout(copyTimerRef.current), []);
 
     // Real-time Bengaluru, India (IST) clock
     useEffect(() => {
@@ -46,12 +49,20 @@ const Footer = () => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    const handleCopyEmail = (e) => {
+    const handleCopyEmail = async (e) => {
         e.preventDefault();
-        navigator.clipboard?.writeText(contact.email);
-        setCopied(true);
-        showToast('Email address copied to clipboard!', 'success');
-        setTimeout(() => setCopied(false), 2500);
+        try {
+            if (!navigator.clipboard?.writeText) {
+                throw new Error('Clipboard unavailable');
+            }
+            await navigator.clipboard.writeText(contact.email);
+            setCopied(true);
+            showToast('Email address copied to clipboard!', 'success');
+            if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+            copyTimerRef.current = setTimeout(() => setCopied(false), 2500);
+        } catch {
+            showToast(`Email: ${contact.email}`, 'info');
+        }
     };
 
     const footerSections = [

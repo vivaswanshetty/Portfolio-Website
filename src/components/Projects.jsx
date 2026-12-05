@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, ExternalLink, Github, Layers, LayoutGrid, Search, X } from 'lucide-react';
 import portraitImg from '../assets/vivaswan_portrait.webp';
 import { portfolioData } from '../data/portfolioData';
 import { PROJECTS_SPHERE_ITEMS } from '../data/projectSphereItems';
+import { lockViewportScroll } from '../utils/scrollLock';
 import {
     buildSpherePoints,
     computeSphereLayout,
@@ -61,6 +63,10 @@ const Projects = () => {
     const plateRef = useRef(null);
     const dotRef = useRef(null);
     const spotlightIdxRef = useRef(-1);
+    const litCloseRef = useRef(null);
+    const litPrevFocusRef = useRef(null);
+    const introUnlockRef = useRef(null);
+    const overlayUnlockRef = useRef(null);
 
     const spherePoints = useMemo(() => buildSpherePoints(PROJECTS_SPHERE_ITEMS.length), []);
 
@@ -171,7 +177,7 @@ const Projects = () => {
             }
         } else {
             body.classList.add('locked', 'projects-intro');
-            html.style.overflow = 'hidden';
+            introUnlockRef.current = lockViewportScroll();
         }
 
         const initRaf = requestAnimationFrame(() => applySphereLayout(true));
@@ -198,8 +204,11 @@ const Projects = () => {
             window.removeEventListener('orientationchange', onOrientation);
             window.visualViewport?.removeEventListener('resize', onVvResize);
 
+            introUnlockRef.current?.();
+            introUnlockRef.current = null;
+            overlayUnlockRef.current?.();
+            overlayUnlockRef.current = null;
             html.classList.remove('projects-html');
-            html.style.overflow = '';
             body.classList.remove(
                 'projects-archive',
                 'locked',
@@ -249,12 +258,12 @@ const Projects = () => {
             unbindUnlockGestures();
 
             const body = document.body;
-            const html = document.documentElement;
             if (introRef.current) {
                 introRef.current.classList.add('closing');
             }
             body.classList.remove('locked');
-            html.style.overflow = '';
+            introUnlockRef.current?.();
+            introUnlockRef.current = null;
 
             // Measure sphere twice inside the black veil before revealing
             applySphereLayout(true);
@@ -402,6 +411,10 @@ const Projects = () => {
             lastFrameAt = now;
 
             const cam = camRef.current;
+            if (document.hidden || (cam.gridOpen && !cam.hasLit) || cam.hasLit) {
+                rafId = requestAnimationFrame(renderFrame);
+                return;
+            }
             const { R, persp } = cam.metrics;
             const vh = window.innerHeight || 900;
             const rawScroll = window.scrollY;
@@ -500,7 +513,7 @@ const Projects = () => {
                 cam.zoomLatched = true;
                 cam.gridOpen = true;
                 document.body.classList.add('gridview');
-                document.documentElement.style.overflow = 'hidden';
+                if (!overlayUnlockRef.current) overlayUnlockRef.current = lockViewportScroll();
                 setGridOpen(true);
             }
 
@@ -546,11 +559,31 @@ const Projects = () => {
         };
     }, [spherePoints]);
 
+    // Sync scroll lock + focus trapping around #lit modal
+    useEffect(() => {
+        if (!litState && !gridOpen) {
+            overlayUnlockRef.current?.();
+            overlayUnlockRef.current = null;
+            return undefined;
+        }
+        if (!overlayUnlockRef.current) {
+            overlayUnlockRef.current = lockViewportScroll();
+        }
+        if (litState) {
+            const timer = setTimeout(() => {
+                litCloseRef.current?.focus();
+            }, 35);
+            return () => clearTimeout(timer);
+        }
+        return undefined;
+    }, [litState, gridOpen]);
+
     // Open Lightbox with FLIP transition from clicked sphere card
     const openLightbox = useCallback((idx, sourceEl) => {
         const item = PROJECTS_SPHERE_ITEMS[idx];
         if (!item) return;
 
+        litPrevFocusRef.current = document.activeElement;
         const cam = camRef.current;
         const token = cam.litToken + 1;
         cam.litToken = token;
@@ -558,7 +591,6 @@ const Projects = () => {
         cam.hasLit = true;
 
         document.body.classList.add('lit');
-        document.documentElement.style.overflow = 'hidden';
 
         const rect = sourceEl?.getBoundingClientRect();
         setLitState({ idx, item, previewSrc: item.src });
@@ -617,7 +649,8 @@ const Projects = () => {
 
         document.body.classList.remove('lit');
         if (!cam.gridOpen) {
-            document.documentElement.style.overflow = '';
+            overlayUnlockRef.current?.();
+            overlayUnlockRef.current = null;
         }
 
         if (cam.closeTimer) clearTimeout(cam.closeTimer);
@@ -631,31 +664,54 @@ const Projects = () => {
                 plateRef.current.style.transition = '';
             }
             setLitState(null);
+            litPrevFocusRef.current?.focus?.();
         }, 640);
     }, []);
 
     const toggleGrid = useCallback((nextVal) => {
-        setGridOpen((prev) => {
-            const next = typeof nextVal === 'boolean' ? nextVal : !prev;
-            camRef.current.gridOpen = next;
-            document.body.classList.toggle('gridview', next);
-            document.documentElement.style.overflow = next ? 'hidden' : '';
-            if (!next) {
-                camRef.current.zoomLatched = false;
-                window.scrollTo({ top: 0, behavior: 'instant' });
+        const next = typeof nextVal === 'boolean' ? nextVal : !camRef.current.gridOpen;
+        camRef.current.gridOpen = next;
+        document.body.classList.toggle('gridview', next);
+        if (!next) {
+            camRef.current.zoomLatched = false;
+            if (!camRef.current.hasLit) {
+                overlayUnlockRef.current?.();
+                overlayUnlockRef.current = null;
             }
-            return next;
-        });
+            window.scrollTo({ top: 0, behavior: 'instant' });
+        } else if (!overlayUnlockRef.current) {
+            overlayUnlockRef.current = lockViewportScroll();
+        }
+        setGridOpen(next);
     }, []);
 
-    // Keyboard Escape hierarchy: lightbox first, then grid view
+    // Keyboard Escape hierarchy + #lit Tab trap
     useEffect(() => {
         const onKeyDown = (e) => {
-            if (e.key !== 'Escape') return;
-            if (camRef.current.hasLit) {
-                closeLightbox();
-            } else if (camRef.current.gridOpen) {
-                toggleGrid(false);
+            if (e.key === 'Escape') {
+                if (camRef.current.hasLit) {
+                    closeLightbox();
+                } else if (camRef.current.gridOpen) {
+                    toggleGrid(false);
+                }
+                return;
+            }
+            if (e.key === 'Tab' && camRef.current.hasLit && litOverlayRef.current) {
+                const focusables = Array.from(
+                    litOverlayRef.current.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
+                );
+                if (focusables.length === 0) return;
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+                if (e.shiftKey) {
+                    if (document.activeElement === first || !litOverlayRef.current.contains(document.activeElement)) {
+                        e.preventDefault();
+                        last.focus();
+                    }
+                } else if (document.activeElement === last || !litOverlayRef.current.contains(document.activeElement)) {
+                    e.preventDefault();
+                    first.focus();
+                }
             }
         };
         window.addEventListener('keydown', onKeyDown);
@@ -801,30 +857,49 @@ const Projects = () => {
         let currY = -100;
         let rafId = null;
 
+        const tick = () => {
+            rafId = null;
+            const dx = targetX - currX;
+            const dy = targetY - currY;
+            if (Math.hypot(dx, dy) < 0.05) {
+                currX = targetX;
+                currY = targetY;
+                dot.style.transform = `translate3d(${currX.toFixed(1)}px, ${currY.toFixed(1)}px, 0)`;
+                return;
+            }
+            currX += dx * 0.2;
+            currY += dy * 0.2;
+            dot.style.transform = `translate3d(${currX.toFixed(1)}px, ${currY.toFixed(1)}px, 0)`;
+            rafId = requestAnimationFrame(tick);
+        };
+
+        const schedule = () => {
+            if (!rafId && !document.hidden) {
+                rafId = requestAnimationFrame(tick);
+            }
+        };
+
         const onMove = (e) => {
             targetX = e.clientX;
             targetY = e.clientY;
+            if (currX < -50) {
+                currX = targetX;
+                currY = targetY;
+            }
             const hoverTarget = e.target.closest(
                 '.sphere-card, a, button, #projects-grid figure'
             );
             dot.classList.toggle('wide', Boolean(hoverTarget));
             dot.style.opacity = '1';
+            schedule();
         };
 
         const onLeave = () => {
             dot.style.opacity = '0';
         };
 
-        const tick = () => {
-            currX += (targetX - currX) * 0.2;
-            currY += (targetY - currY) * 0.2;
-            dot.style.transform = `translate3d(${currX.toFixed(1)}px, ${currY.toFixed(1)}px, 0)`;
-            rafId = requestAnimationFrame(tick);
-        };
-
         window.addEventListener('mousemove', onMove, { passive: true });
         document.body.addEventListener('mouseleave', onLeave);
-        rafId = requestAnimationFrame(tick);
 
         return () => {
             if (rafId) cancelAnimationFrame(rafId);
@@ -972,7 +1047,12 @@ const Projects = () => {
             </div>
 
             {/* Project Overview Grid View (#projects-grid) matching editorial project overviews */}
-            <section id="projects-grid" aria-label="Projects grid view" aria-hidden={!gridOpen}>
+            <section
+                id="projects-grid"
+                aria-label="Projects grid view"
+                aria-hidden={!gridOpen}
+                inert={!gridOpen ? '' : undefined}
+            >
                 <div className="projects-grid-intro">
                     <span className="projects-grid-eyebrow">SELECTED WORKS & ARCHIVE</span>
                     <h2 className="projects-grid-title">
@@ -1106,7 +1186,7 @@ const Projects = () => {
                                                     <Github size={17} />
                                                 </a>
                                             )}
-                                            {project.link && (
+                                            {project.link && project.link !== '/' && (
                                                 <a
                                                     href={project.link}
                                                     target="_blank"
@@ -1152,120 +1232,128 @@ const Projects = () => {
                 </div>
             </section>
 
-            {/* Scrollable FLIP Lightbox (#lit) */}
-            <div
-                id="lit"
-                ref={litOverlayRef}
-                role="dialog"
-                aria-modal="true"
-                aria-hidden={!litState}
-                aria-label="Project showcase plate"
-            >
-                <div className="scrim" onClick={closeLightbox} />
-                {litState && (
-                    <div
-                        ref={plateRef}
-                        className="plate"
-                    >
-                        <div className="lit-topbar">
-                            <span className="lit-kicker">
-                                {litState.item.projectTitle} · {litState.item.category}
-                            </span>
-                            <button
-                                type="button"
-                                className="lit-close"
-                                data-close
-                                onClick={closeLightbox}
-                                aria-label="Close expanded view"
-                            >
-                                <span>Close</span>
-                                <X size={14} />
-                            </button>
+            {typeof document !== 'undefined' &&
+                createPortal(
+                    <>
+                        {/* Scrollable FLIP Lightbox (#lit) */}
+                        <div
+                            id="lit"
+                            ref={litOverlayRef}
+                            role="dialog"
+                            aria-modal="true"
+                            aria-hidden={!litState}
+                            inert={!litState ? '' : undefined}
+                            aria-label="Project showcase plate"
+                        >
+                            <div className="scrim" onClick={closeLightbox} />
+                            {litState && (
+                                <div
+                                    ref={plateRef}
+                                    className="plate"
+                                >
+                                    <div className="lit-topbar">
+                                        <span className="lit-kicker">
+                                            {litState.item.projectTitle} · {litState.item.category}
+                                        </span>
+                                        <button
+                                            ref={litCloseRef}
+                                            type="button"
+                                            className="lit-close"
+                                            data-close
+                                            onClick={closeLightbox}
+                                            aria-label="Close expanded view"
+                                        >
+                                            <span>Close</span>
+                                            <X size={14} />
+                                        </button>
+                                    </div>
+
+                                    <div className={`shot${litState.item.tall ? ' tall-shot' : ''}`}>
+                                        <img
+                                            src={litState.previewSrc}
+                                            alt={litState.item.title}
+                                        />
+                                    </div>
+
+                                    <div className="meta">
+                                        <div>
+                                            <h2 id="litTitle">{litState.item.title}</h2>
+                                            <div id="litWhere" className="where">
+                                                {litState.item.place}
+                                            </div>
+                                            <div className="lit-actions">
+                                                <Link
+                                                    to={`/projects/${litState.item.slug}`}
+                                                    className="lit-case-btn"
+                                                    onClick={closeLightbox}
+                                                >
+                                                    <span>Open Case Study</span>
+                                                    <ArrowRight size={13} />
+                                                </Link>
+                                                {litState.item.repo && (
+                                                    <a
+                                                        href={litState.item.repo}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                        className="lit-ext-btn"
+                                                    >
+                                                        <Github size={13} />
+                                                        <span>Code</span>
+                                                    </a>
+                                                )}
+                                                {litState.item.liveUrl && litState.item.liveUrl !== '/' && (
+                                                    <a
+                                                        href={litState.item.liveUrl}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                        className="lit-ext-btn"
+                                                    >
+                                                        <ExternalLink size={13} />
+                                                        <span>Live</span>
+                                                    </a>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        <p id="litNote" className="note">
+                                            {litState.item.note}
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
                         </div>
 
-                        <div className={`shot${litState.item.tall ? ' tall-shot' : ''}`}>
-                            <img
-                                src={litState.previewSrc}
-                                alt={litState.item.title}
-                            />
-                        </div>
-
-                        <div className="meta">
-                            <div>
-                                <h2 id="litTitle">{litState.item.title}</h2>
-                                <div id="litWhere" className="where">
-                                    {litState.item.place}
-                                </div>
-                                <div className="lit-actions">
-                                    <Link
-                                        to={`/projects/${litState.item.slug}`}
-                                        className="lit-case-btn"
-                                        onClick={closeLightbox}
-                                    >
-                                        <span>Open Case Study</span>
-                                        <ArrowRight size={13} />
-                                    </Link>
-                                    {litState.item.repo && (
-                                        <a
-                                            href={litState.item.repo}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="lit-ext-btn"
-                                        >
-                                            <Github size={13} />
-                                            <span>Code</span>
-                                        </a>
-                                    )}
-                                    {litState.item.liveUrl && litState.item.liveUrl !== '/' && (
-                                        <a
-                                            href={litState.item.liveUrl}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            className="lit-ext-btn"
-                                        >
-                                            <ExternalLink size={13} />
-                                            <span>Live</span>
-                                        </a>
-                                    )}
-                                </div>
+                        {/* Intro Film Layer (#projects-intro) */}
+                        {introMounted && (
+                            <div ref={introRef} id="projects-intro">
+                                <video
+                                    ref={filmRef}
+                                    id="film"
+                                    src={INTRO_FILM_URL}
+                                    muted
+                                    playsInline
+                                    autoPlay
+                                    preload="auto"
+                                    disablePictureInPicture
+                                />
+                                <div className="fallback" aria-hidden="true" />
+                                <div className="veil" aria-hidden="true" />
+                                <button
+                                    type="button"
+                                    id="skip"
+                                    className="skip"
+                                    onClick={() => revealIntroRef.current?.()}
+                                >
+                                    Skip
+                                </button>
                             </div>
+                        )}
 
-                            <p id="litNote" className="note">
-                                {litState.item.note}
-                            </p>
-                        </div>
-                    </div>
+                        {/* Fine-Pointer Custom Difference Cursor */}
+                        <div ref={dotRef} id="projects-dot" aria-hidden="true" />
+                    </>,
+                    document.body
                 )}
-            </div>
-
-            {/* Intro Film Layer (#projects-intro) */}
-            {introMounted && (
-                <div ref={introRef} id="projects-intro">
-                    <video
-                        ref={filmRef}
-                        id="film"
-                        src={INTRO_FILM_URL}
-                        muted
-                        playsInline
-                        autoPlay
-                        preload="auto"
-                        disablePictureInPicture
-                    />
-                    <div className="fallback" aria-hidden="true" />
-                    <div className="veil" aria-hidden="true" />
-                    <button
-                        type="button"
-                        id="skip"
-                        className="skip"
-                        onClick={() => revealIntroRef.current?.()}
-                    >
-                        Skip
-                    </button>
-                </div>
-            )}
-
-            {/* Fine-Pointer Custom Difference Cursor */}
-            <div ref={dotRef} id="projects-dot" aria-hidden="true" />
         </div>
     );
 };

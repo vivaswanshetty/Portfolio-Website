@@ -98,7 +98,9 @@ function drawCoverMotifArt(ctx, item, x, y, w, h, loadedImg) {
         }
         ctx.save();
         ctx.globalAlpha = 0.72;
-        ctx.filter = 'contrast(1.22) saturate(0.75)';
+        if ('filter' in ctx) {
+            ctx.filter = 'contrast(1.22) saturate(0.75)';
+        }
         ctx.drawImage(loadedImg, cx - dw / 2, cy - dh / 2, dw, dh);
         ctx.restore();
 
@@ -377,26 +379,28 @@ function loadImage(src) {
  */
 export function buildVhsArchiveAtlas(onUpdate) {
     let cancelled = false;
+    let latestSeq = 0;
     const activeUrls = [];
 
-    const emit = async (imagesByKey) => {
+    const emit = async (imagesByKey, seq) => {
         const coversCanvas = renderCoversSheetCanvas(imagesByKey);
         const spinesCanvas = renderSpinesSheetCanvas(imagesByKey);
         const [coversUrl, spinesUrl] = await Promise.all([
             canvasToObjectUrl(coversCanvas),
             canvasToObjectUrl(spinesCanvas),
         ]);
-        if (cancelled) {
+        if (cancelled || seq < latestSeq) {
             if (coversUrl.startsWith('blob:')) URL.revokeObjectURL(coversUrl);
             if (spinesUrl.startsWith('blob:')) URL.revokeObjectURL(spinesUrl);
             return;
         }
+        latestSeq = seq;
         activeUrls.push(coversUrl, spinesUrl);
         onUpdate({ coversUrl, spinesUrl });
     };
 
     // Pass 1: Immediate vector-crisp cover & spine sheet on frame 0
-    emit({});
+    emit({}, 1);
 
     // Pass 2: Upgrade with real project screenshot WebPs once decoded locally
     const entries = Object.entries(SHOT_SOURCES);
@@ -404,7 +408,7 @@ export function buildVhsArchiveAtlas(onUpdate) {
         if (cancelled) return;
         const loaded = Object.fromEntries(pairs.filter(([, img]) => Boolean(img)));
         if (Object.keys(loaded).length > 0) {
-            emit(loaded);
+            emit(loaded, 2);
         }
     });
 

@@ -113,7 +113,7 @@ export const projectScreenshots = {
         { src: ewActivity, title: "Activity Log & Audit Trail", category: "Analytics", description: "Real-time timeline of XP gains, task applications, payouts, and system alerts." }
     ],
     'portfolio': [
-        { src: pHome, title: "Interactive Cosmic Hero & Terminal", category: "Hero & Brand", description: "Atmospheric multi-chromatic background, interactive command palette (⌘K), dynamic resume CTA, and quick links." },
+        { src: pHome, title: "Harbor Hero & Night Valley", category: "Hero & Brand", description: "Layered harbor parallax stage, interactive CyberDrone navigator, dynamic resume CTA, and quick links." },
         { src: pAbout, title: "Engineering Philosophy & Metrics", category: "About & Vision", description: "Interactive stat counters, core architectural principles, education credentials, and leadership trajectory." },
         { src: pProjects, title: "Featured Systems & Live Galleries", category: "Engineering Showcase", description: "Filterable project grid with live repository links, verified technology badges, and deep-dive case studies." },
         { src: pSkills, title: "Technical Arsenal & Competency Radar", category: "Technical Toolkit", description: "Categorized technical stack, proficiency meters, systems engineering toolsets, and certifications." },

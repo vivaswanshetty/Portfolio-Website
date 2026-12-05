@@ -9,7 +9,6 @@ import {
     mulberry32,
     getValleyCenterX,
     getValleyTerrainY,
-    createValleyPathPoints,
 } from './nightValleyMath';
 
 function createLightRayTexture() {
@@ -358,6 +357,11 @@ export class NightValleyEngine {
         this.mouseActiveTarget = 0;
         this.mouseActiveValue = 0;
         this.rafId = null;
+        this.contextLost = false;
+        this.reducedMotion = Boolean(
+            typeof window !== 'undefined' &&
+                window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+        );
 
         this._init();
     }
@@ -399,11 +403,6 @@ export class NightValleyEngine {
         const camera = new THREE.PerspectiveCamera(56, width / height, 0.35, 140);
         this.camera = camera;
 
-        const pathPoints = createValleyPathPoints(VALLEY_LOOP_LENGTH, 18).map(
-            (p) => new THREE.Vector3(p.x, p.y, p.z)
-        );
-        this.valleySpline = new THREE.CatmullRomCurve3(pathPoints, true, 'catmullrom', 0.5);
-
         this._buildFloraAndLeaves(pixelRatio);
         this._buildDustParticles(pixelRatio);
         this._buildLightRays();
@@ -425,8 +424,10 @@ export class NightValleyEngine {
         composer.addPass(outputPass);
 
         this.composer = composer;
+        this.renderPass = renderPass;
         this.bloomPass = bloomPass;
         this.postPass = postPass;
+        this.outputPass = outputPass;
 
         this._bindEvents();
         this.timer = new THREE.Timer();
@@ -437,7 +438,13 @@ export class NightValleyEngine {
 
         requestAnimationFrame(() => {
             if (this.disposed) return;
-            this._loop();
+            if (this.reducedMotion) {
+                this.introElapsed = 2;
+                this.introReported = true;
+                this.onIntroDone?.();
+            } else {
+                this._loop();
+            }
             requestAnimationFrame(() => {
                 if (this.disposed) return;
                 this.onLoaded?.();
@@ -669,6 +676,7 @@ export class NightValleyEngine {
         };
 
         this._onWheel = (e) => {
+            if (this.reducedMotion || !document.body.classList.contains('about-valley-locked')) return;
             this._impulseScroll(e.deltaY, 0.006, 0.0009);
         };
 
@@ -679,6 +687,7 @@ export class NightValleyEngine {
         };
 
         this._onTouchMove = (e) => {
+            if (this.reducedMotion || !document.body.classList.contains('about-valley-locked')) return;
             if (e.touches && e.touches[0] && lastTouchY !== null) {
                 const dy = lastTouchY - e.touches[0].clientY;
                 lastTouchY = e.touches[0].clientY;
@@ -687,7 +696,7 @@ export class NightValleyEngine {
         };
 
         this._onResize = () => {
-            if (this.disposed || !this.renderer || !this.composer) return;
+            if (this.disposed || this.contextLost || !this.renderer || !this.composer) return;
             const w = this.container?.clientWidth || window.innerWidth || 1;
             const h = Math.max(1, this.container?.clientHeight || window.innerHeight || 900);
             const pr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -700,6 +709,18 @@ export class NightValleyEngine {
             this.camera.updateProjectionMatrix();
             this.floraUniforms.uPixelRatio.value = pr;
             this.dustUniforms.uPixelRatio.value = pr;
+            if (this.reducedMotion) {
+                this.composer.render();
+            }
+        };
+
+        this._onContextLost = (e) => {
+            e.preventDefault();
+            this.contextLost = true;
+            if (this.rafId) {
+                cancelAnimationFrame(this.rafId);
+                this.rafId = null;
+            }
         };
 
         window.addEventListener('pointermove', this._onPointerMove, { passive: true });
@@ -708,6 +729,7 @@ export class NightValleyEngine {
         window.addEventListener('touchstart', this._onTouchStart, { passive: true });
         window.addEventListener('touchmove', this._onTouchMove, { passive: true });
         window.addEventListener('resize', this._onResize, { passive: true });
+        this.renderer?.domElement?.addEventListener('webglcontextlost', this._onContextLost, false);
     }
 
     startHoverTransition() {
@@ -732,7 +754,7 @@ export class NightValleyEngine {
     }
 
     triggerWarpHole() {
-        if (!this.renderer || !this.composer || this.warpActive) return Promise.resolve();
+        if (!this.renderer || !this.composer || this.warpActive || this.reducedMotion) return Promise.resolve();
         this.warpActive = true;
         this.warpStart = this.timer ? this.timer.getElapsed() : 0;
         this.warpProgress = 0;
@@ -836,6 +858,7 @@ export class NightValleyEngine {
             const wy = getValleyTerrainY(wx, wz) + 8.5;
             ray.position.set(wx, wy, wz);
             ray.lookAt(this.camera.position.x, wy, this.camera.position.z);
+            ray.rotateZ(ray.userData.tilt);
         });
         this.rayMat.opacity = (0.16 + this.scrollSurge * 0.16) * (1 - this.scrollDimValue * 0.55) * (1 - wCurve * 0.8);
 
@@ -848,7 +871,7 @@ export class NightValleyEngine {
     }
 
     _loop() {
-        if (this.disposed) return;
+        if (this.disposed || this.contextLost) return;
         this.timer.update();
         if (!document.hidden) {
             const dt = Math.min(0.05, this.timer.getDelta() || 0.016);
@@ -861,6 +884,11 @@ export class NightValleyEngine {
     dispose() {
         this.disposed = true;
         if (this.rafId) cancelAnimationFrame(this.rafId);
+        if (this.warpResolve) {
+            const resolvePending = this.warpResolve;
+            this.warpResolve = null;
+            resolvePending();
+        }
         this.timer?.dispose();
 
         if (this._onPointerMove) {
@@ -870,6 +898,9 @@ export class NightValleyEngine {
             window.removeEventListener('touchstart', this._onTouchStart);
             window.removeEventListener('touchmove', this._onTouchMove);
             window.removeEventListener('resize', this._onResize);
+        }
+        if (this._onContextLost) {
+            this.renderer?.domElement?.removeEventListener('webglcontextlost', this._onContextLost);
         }
 
         if (this.floraPoints) {
@@ -883,6 +914,10 @@ export class NightValleyEngine {
         this.rays?.forEach((r) => r.geometry.dispose());
         this.rayMat?.dispose();
         this.rayTex?.dispose();
+        this.renderPass?.dispose?.();
+        this.bloomPass?.dispose?.();
+        this.postPass?.dispose?.();
+        this.outputPass?.dispose?.();
         this.composer?.dispose();
         if (this.renderer) {
             this.renderer.dispose();

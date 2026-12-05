@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Compass, Home, FolderGit2, FileText, Mail, ArrowRight } from 'lucide-react';
 
@@ -24,13 +24,13 @@ const NotFound = () => {
                 paddingTop: 'calc(var(--nav-height) + 4rem)'
             }}
         >
-            <motion.div
+            <Motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.5 }}
                 style={{ position: 'relative', marginBottom: '2.5rem', width: '100%', maxWidth: '640px' }}
             >
-                <div className="editorial-eyebrow-container" style={{ justifyContent: 'center', marginBottom: '1.25rem' }}>
+                <div className="editorial-eyebrow-container is-centered" style={{ marginBottom: '1.25rem' }}>
                     <span className="editorial-eyebrow-text">
                         SYSTEM STATUS: 404 NOT FOUND
                     </span>
@@ -70,9 +70,9 @@ const NotFound = () => {
                         <Home size={16} /> RETURN TO ARCHIVE
                     </Link>
                 </div>
-            </motion.div>
+            </Motion.div>
 
-            <motion.div
+            <Motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.2 }}
@@ -110,7 +110,7 @@ const NotFound = () => {
                         </Link>
                     ))}
                 </div>
-            </motion.div>
+            </Motion.div>
         </div>
     );
 };

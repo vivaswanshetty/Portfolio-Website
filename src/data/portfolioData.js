@@ -28,7 +28,6 @@ export const portfolioData = {
         role: "Future Engineering Leader",
         tagline: "Building the future through code, leadership, and entrepreneurship.",
         description: "Engineering undergraduate passionate about solving complex problems and creating high-impact solutions.",
-        image: "https://images.unsplash.com/photo-1639892664217-c6ba12b63f11?w=800",
         actions: [
             { label: "View Resume", href: "#resume", primary: true },
             { label: "Connect", href: "#contact", primary: false }
@@ -114,7 +113,7 @@ export const portfolioData = {
             { name: "Red Hat Certified Architect (RHCA)", issuer: "Red Hat", year: "2025", link: "https://www.credly.com/badges/25f8c763-54ed-48b7-96da-a59564f5cc37" },
             { name: "Google UX Design Professional Certificate", issuer: "Coursera (Offered by Google)", year: "2024", link: "https://www.coursera.org/account/accomplishments/verify/P2YULGTZLCKQ" },
             { name: "Generative AI Certification", issuer: "Google for Education", year: "2026", link: "https://simpli.app.link/uwziGhZTW2b" },
-            { name: "Responsive Web Design Certification", issuer: "Infosys Springboard", year: "2025", link: "https://media.licdn.com/dms/image/v2/D562DAQG_kGnbVXMHcQ/profile-treasury-document-images_1920/B56Z4C.WYrIkAk-/1/1778166361059?e=1779321600&v=beta&t=OhK9tuxj_LOQ5c0WhbVXRZntY1-WnkRQl4_C1bhkYBI" },
+            { name: "Responsive Web Design Certification", issuer: "Infosys Springboard", year: "2025" },
             { name: "C Programming Certification", issuer: "Great Learning", year: "2024", link: "https://www.mygreatlearning.com/certificate/KPDLYXCV" }
         ]
     },
@@ -216,7 +215,6 @@ export const portfolioData = {
             ],
             impact: "Reimagines developer productivity and freelance collaboration with zero-friction micro-tasks, live multiplayer sprint duels, and cost-guard rate-limited AI assistance.",
             link: "https://elevatex-one.vercel.app",
-            repo: "https://github.com/vivaswanshetty/ElevateX",
             metrics: [
                 { label: "Architecture", val: "Full-Stack Monorepo" },
                 { label: "Real-Time Sync", val: "Socket.io <50ms" },
@@ -310,7 +308,7 @@ export const portfolioData = {
             tagline: "High-Performance Cosmic Multi-Chromatic Portfolio System",
             logo: portfolioLogo,
             image: portfolioCoverImg,
-            problem: "Engineered as an ultra-modern developer portfolio showcasing systems architecture, interactive screenshot galleries with device frames, command palette (⌘K), hardware-accelerated starfield canvas, and privacy-first cookie management.",
+            problem: "Engineered as an interactive WebGL and React developer portfolio showcasing systems architecture, a 3D Fibonacci project sphere, interactive screenshot galleries with device frames, hardware-accelerated starfield canvas, and consent-gated analytics.",
             tech: [
                 "React 19 (Vite)",
                 "Framer Motion",
@@ -319,20 +317,20 @@ export const portfolioData = {
                 "lucide-react",
                 "JSON-LD Schema"
             ],
-            impact: "Delivers sub-second load times, smooth 60fps canvas starfield animations, accessible command palette search (⌘K), and recruiter-grade case studies.",
+            impact: "Delivers fast client-side navigation, 60fps Three.js and canvas particle scenes, keyboard-accessible 3D showcases, and recruiter-grade case studies.",
             link: "/",
             repo: "https://github.com/vivaswanshetty/Portfolio-Website",
             metrics: [
                 { label: "Build Speed", val: "<1s Compilation" },
-                { label: "Lighthouse", val: "98+ Performance" },
-                { label: "Navigation", val: "⌘K Command Palette" },
+                { label: "3D Scenes", val: "Three.js & WebGL" },
+                { label: "Navigation", val: "Dynamic Island & Drone" },
                 { label: "Analytics", val: "Vercel Live Edge" }
             ],
             architecture: "Single Page Application powered by Vite and React 19, custom CSS design token cascade, hardware-accelerated canvas background, and client-side routing with clean 404 fallbacks.",
             challenges: [
                 "Crafting a hardware-accelerated 60fps Starfield particle engine with zero GPU jank.",
-                "Implementing accessible keyboard navigation with hotkey interceptors for the Command Palette.",
-                "GDPR/CCPA-compliant client-side cookie consent banner with zero external tracker leaks."
+                "Building an interactive 3D project sphere, skills corridor, and accessible modal navigation.",
+                "Consent-gated telemetry and privacy-first storage with zero unauthorized third-party tracking."
             ]
         }
     ],

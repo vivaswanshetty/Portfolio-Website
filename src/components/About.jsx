@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { motion as Motion, useInView } from 'framer-motion';
+import { motion as Motion, useInView, useReducedMotion } from 'framer-motion';
 import { ArrowRight, ArrowUp, Compass, Cpu, Zap } from 'lucide-react';
 import { portfolioData } from '../data/portfolioData';
 import portraitImg from '../assets/vivaswan_portrait.webp';
@@ -61,11 +61,12 @@ const AnimatedCounter = ({ value, duration = 1800 }) => {
     const [count, setCount] = useState(0);
     const ref = useRef(null);
     const isInView = useInView(ref, { once: true, margin: '-80px' });
+    const reduced = useReducedMotion();
+    const numericValue = parseInt(value.replace(/\D/g, ''), 10) || 0;
 
     useEffect(() => {
-        if (!isInView) return;
+        if (!isInView || reduced) return;
 
-        const numericValue = parseInt(value.replace(/\D/g, ''), 10) || 0;
         const startTime = performance.now();
         let rafId = null;
 
@@ -83,13 +84,13 @@ const AnimatedCounter = ({ value, duration = 1800 }) => {
         return () => {
             if (rafId) cancelAnimationFrame(rafId);
         };
-    }, [isInView, value, duration]);
+    }, [isInView, reduced, numericValue, duration]);
 
     const suffix = value.replace(/[\d]/g, '');
 
     return (
         <span ref={ref}>
-            {count}
+            {reduced ? numericValue : count}
             {suffix}
         </span>
     );
@@ -219,7 +220,6 @@ const About = () => {
 
         engine.triggerWarpHole().then(() => {
             engine.resetWarp();
-            engine.setScrollDim(0.82);
             setStoryEntered(true);
             setIsDiving(false);
             requestAnimationFrame(() => {
@@ -294,6 +294,8 @@ const About = () => {
                                 href="#about-story"
                                 id="go"
                                 className="valley-go"
+                                tabIndex={introDone && !isDiving ? 0 : -1}
+                                aria-hidden={!introDone || isDiving || undefined}
                                 radius={999}
                                 bevelDepth={14}
                                 scale={38}
@@ -317,6 +319,8 @@ const About = () => {
                                 type="button"
                                 id="sound"
                                 className="valley-sound"
+                                tabIndex={introDone && !isDiving ? 0 : -1}
+                                aria-hidden={!introDone || isDiving || undefined}
                                 aria-pressed={!isMuted}
                                 aria-label="Toggle ambient sound"
                                 onClick={handleToggleSound}

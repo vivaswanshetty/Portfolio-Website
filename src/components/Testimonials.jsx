@@ -4,7 +4,7 @@ import { motion as Motion, useInView } from 'framer-motion';
 import { portfolioData } from '../data/portfolioData';
 import { Quote, Star, ExternalLink } from 'lucide-react';
 import MagneticWrapper from './MagneticWrapper';
-import { LineReveal, RuleDraw, CharScrollText, MagnetContainer } from './MotionPrimitives';
+import { LineReveal, RuleDraw } from './MotionPrimitives';
 
 const TestimonialCard = ({ testimonial, index }) => {
     const ref = useRef(null);
@@ -205,10 +205,9 @@ const Testimonials = () => {
                     PEER &amp; LEADERSHIP <span style={{ color: '#ef4444' }}>ENDORSEMENTS</span>.
                 </LineReveal>
                 <RuleDraw />
-                <CharScrollText
-                    text="Direct field perspectives from engineering mentors, teammates, and mobile architecture reviewers I have partnered with."
-                    className="kinetic-subpage-scroll-lead"
-                />
+                <p className="kinetic-subpage-scroll-lead" style={{ margin: 0 }}>
+                    Direct field perspectives from engineering mentors, teammates, and mobile architecture reviewers I have partnered with.
+                </p>
             </Motion.div>
 
             {/* Testimonials Grid */}
@@ -232,7 +231,7 @@ const Testimonials = () => {
                     margin: '5rem auto 0'
                 }}
             >
-                <div className="editorial-eyebrow-container" style={{ justifyContent: 'center', marginBottom: '1rem' }}>
+                <div className="editorial-eyebrow-container is-centered" style={{ marginBottom: '1rem' }}>
                     <span className="editorial-eyebrow-text">
                         COLLABORATION READY
                     </span>
@@ -243,13 +242,11 @@ const Testimonials = () => {
                 <p style={{ marginBottom: '2.5rem', maxWidth: '500px', margin: '0 auto 2.5rem', color: 'var(--text-muted)', fontSize: '0.92rem', lineHeight: 1.7 }}>
                     Let&apos;s discuss technical architecture, system design, and production engineering.
                 </p>
-                <MagnetContainer strength={3.5}>
-                    <MagneticWrapper>
-                        <Link to="/contact" className="editorial-btn-primary" style={{ padding: '0.9rem 2.2rem', fontSize: '0.85rem' }}>
-                            GET IN TOUCH →
-                        </Link>
-                    </MagneticWrapper>
-                </MagnetContainer>
+                <MagneticWrapper>
+                    <Link to="/contact" className="editorial-btn-primary" style={{ padding: '0.9rem 2.2rem', fontSize: '0.85rem' }}>
+                        GET IN TOUCH →
+                    </Link>
+                </MagneticWrapper>
             </Motion.div>
         </div>
     );

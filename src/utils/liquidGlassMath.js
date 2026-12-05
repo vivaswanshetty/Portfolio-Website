@@ -17,7 +17,8 @@ export function prefersReducedTransparency() {
 export function isSafariLike() {
     if (typeof navigator === 'undefined') return false;
     const ua = navigator.userAgent;
-    return /Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR/.test(ua);
+    if (/Firefox|FxiOS/.test(ua)) return true;
+    return /Safari/.test(ua) && !/Chrome|Chromium|Edg(?!iOS)|OPR/.test(ua);
 }
 
 export function detectGlassMode() {

@@ -111,7 +111,7 @@ export const VHS_ARCHIVE_ITEMS = [
         route: '/projects/portfolio',
         externalUrl: 'https://github.com/vivaswanshetty/Portfolio-Website',
         synopsis:
-            'First production React + Vite portfolio engine unifying a 60 FPS GPU particle starfield, keyboard Command Palette (⌘K), strict accessibility guards, and modular project case studies.',
+            'First production React + Vite portfolio engine unifying a 60 FPS GPU particle starfield, 3D project & skills showcases, strict accessibility guards, and modular project case studies.',
         credit: 'Architected & shipped by Vivaswan Shetty.',
         creditJp: '設計作品',
         palette: { paper: '#ebe6dc', dark: '#090c14', accent: '#ef4444', cobalt: '#3b82f6' },

@@ -11,6 +11,12 @@ class ErrorBoundary extends Component {
         return { hasError: true, error };
     }
 
+    componentDidUpdate(prevProps) {
+        if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+            this.setState({ hasError: false, error: null });
+        }
+    }
+
     componentDidCatch(error, errorInfo) {
         console.error('Unhandled runtime error captured by ErrorBoundary:', error, errorInfo);
     }
@@ -63,7 +69,7 @@ class ErrorBoundary extends Component {
                             <AlertTriangle size={28} />
                         </div>
 
-                        <div className="editorial-eyebrow-container" style={{ alignItems: 'center', marginBottom: '0.8rem' }}>
+                        <div className="editorial-eyebrow-container is-centered" style={{ marginBottom: '0.8rem' }}>
                             <span className="editorial-eyebrow-text" style={{ color: '#ef4444' }}>
                                 SYSTEM EXCEPTION CAUGHT.
                             </span>
@@ -98,6 +104,7 @@ class ErrorBoundary extends Component {
                             flexWrap: 'wrap'
                         }}>
                             <button
+                                type="button"
                                 onClick={this.handleReload}
                                 className="editorial-btn-primary"
                                 style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}
@@ -106,6 +113,7 @@ class ErrorBoundary extends Component {
                             </button>
 
                             <button
+                                type="button"
                                 onClick={this.handleReset}
                                 className="editorial-btn-secondary"
                                 style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}

@@ -46,6 +46,7 @@ export function LiquidGlass({
     const reactId = useId().replace(/:/g, '');
     const rootRef = useRef(null);
     const blobRef = useRef(null);
+    const hasInitialSizeRef = useRef(false);
     const [size, setSize] = useState({ w: 0, h: 0 });
     const [filter, setFilter] = useState(null);
     const [mode] = useState(() => detectGlassMode());
@@ -81,7 +82,8 @@ export function LiquidGlass({
                 );
             };
 
-            if (size.w === 0) {
+            if (!hasInitialSizeRef.current) {
+                hasInitialSizeRef.current = true;
                 commitSize();
             } else {
                 clearTimeout(debounceTimer);
@@ -94,7 +96,7 @@ export function LiquidGlass({
             clearTimeout(debounceTimer);
             ro.disconnect();
         };
-    }, [mode, size.w]);
+    }, [mode]);
 
     useEffect(() => {
         if (mode !== 'pending' || size.w <= 1 || size.h <= 1) return undefined;
@@ -127,8 +129,11 @@ export function LiquidGlass({
                     return;
                 }
 
-                if (blobRef.current) URL.revokeObjectURL(blobRef.current);
+                const prevBlob = blobRef.current;
                 blobRef.current = mapUrl;
+                if (prevBlob) {
+                    requestAnimationFrame(() => URL.revokeObjectURL(prevBlob));
+                }
 
                 const id = `lg-${reactId}-${size.w}x${size.h}-${Date.now().toString(36)}`;
                 setFilter({

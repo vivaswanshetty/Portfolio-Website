@@ -246,9 +246,9 @@ const Resume = () => {
                         : { left: `${(W * 93) / 1418}px`, top: `${Math.max((H * 169) / 1012, navBottom + 24 * s)}px` }
                 );
             }
-            const buildBottom = buildRef.current
-                ? buildRef.current.getBoundingClientRect().bottom
-                : navBottom + 104 * s;
+            const buildBottom = phone
+                ? navBottom + 18 * s + (buildRef.current?.offsetHeight || 86 * s)
+                : (H * 169) / 1012 + (buildRef.current?.offsetHeight || 86 * s);
 
             if (paraRef.current) {
                 if (phone) {
@@ -415,10 +415,15 @@ const Resume = () => {
                     px[i + 3] = na;
                 }
                 ctx.putImageData(imgData, 0, 0);
+                eng.roomKeyed = true;
             } catch {
-                // Canvas tainted fallback
+                // Keep room canvas hidden on tainted fallback instead of exposing raw #00FF00 pixels
+                ctx.clearRect(0, 0, PLATE_W, PLATE_H);
+                eng.roomKeyed = false;
             }
-            eng.roomKeyed = true;
+        };
+        roomImg.onerror = () => {
+            eng.roomKeyed = false;
         };
         roomImg.src = RESUME_SKYLINE_ASSETS.roomPlateUrl;
 
@@ -540,12 +545,15 @@ const Resume = () => {
                         const curX = lerp(pos.x + offX, pos.x, progress);
                         cardEl.style.transform = `translate3d(${curX}px, 0, 0)`;
                         cardEl.style.opacity = progress > 0.01 ? '1' : '0';
-                        cardEl.style.pointerEvents = progress > 0.85 ? 'auto' : 'none';
+                        const interactive = progress > 0.85;
+                        cardEl.style.pointerEvents = interactive ? 'auto' : 'none';
+                        cardEl.tabIndex = interactive ? 0 : -1;
+                        cardEl.setAttribute('aria-hidden', interactive ? 'false' : 'true');
                     });
 
-                    // Interactive Scroll Guide progress bar & chapter phase
+                    // Interactive Scroll Guide progress bar & chapter phase (GPU transform scaleX)
                     if (guideBarRef.current) {
-                        guideBarRef.current.style.width = `${(eng.pCur * 100).toFixed(2)}%`;
+                        guideBarRef.current.style.transform = `scaleX(${clamp(eng.pCur, 0, 1).toFixed(4)})`;
                     }
                     const nextPhase = eng.pCur < 0.2 ? 1 : eng.pCur < 0.65 ? 2 : 3;
                     if (nextPhase !== eng.lastPhase) {
@@ -738,7 +746,17 @@ const Resume = () => {
                                 cardRefs.current[idx] = el;
                             }}
                             className="resume-role-card"
+                            role="link"
+                            tabIndex={-1}
+                            aria-hidden="true"
+                            aria-label={`${card.title} — ${card.subtitle} case study`}
                             onClick={() => navigate(`/projects/${card.slug}`)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    navigate(`/projects/${card.slug}`);
+                                }
+                            }}
                         >
                             <div
                                 className="resume-card-photo"

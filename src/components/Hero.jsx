@@ -412,6 +412,7 @@ const Hero = () => {
     }, []);
 
     const handleSkipIntro = useCallback(() => {
+        heroRef.current?.classList.remove('intro');
         cancelAllIntroAnimations();
         depthStrengthRef.current = 1;
         setRainActive(true);
@@ -632,6 +633,7 @@ const Hero = () => {
                 if (elapsed < INTRO_DURATION_MS) {
                     masterRafId = requestAnimationFrame(tick);
                 } else {
+                    heroRef.current?.classList.remove('intro');
                     cancelAllIntroAnimations();
                     depthStrengthRef.current = 1;
                     completeIntro();
@@ -699,6 +701,18 @@ const Hero = () => {
         let targetScroll = window.scrollY;
         let currScroll = window.scrollY;
         let rafId = null;
+        let inView = true;
+
+        const io =
+            heroRef.current && typeof IntersectionObserver === 'function'
+                ? new IntersectionObserver(
+                      ([entry]) => {
+                          inView = Boolean(entry?.isIntersecting);
+                      },
+                      { rootMargin: '120px' }
+                  )
+                : null;
+        if (io && heroRef.current) io.observe(heroRef.current);
 
         const onPointerMove = (e) => {
             if (isCoarse) return;
@@ -722,42 +736,48 @@ const Hero = () => {
         window.addEventListener('scroll', onScroll, { passive: true });
 
         const tick3D = (now) => {
-            // Subtle idle organic drift on coarse touch devices or stationary cursor
-            const driftX = Math.sin(now * 0.00055) * 0.16;
-            const driftY = Math.cos(now * 0.00042) * 0.12;
-            const goalX = isCoarse ? driftX : targetX + driftX * 0.35;
-            const goalY = isCoarse ? driftY : targetY + driftY * 0.35;
+            if (mq?.matches) {
+                rafId = null;
+                return;
+            }
+            if (!document.hidden && inView) {
+                // Subtle idle organic drift on coarse touch devices or stationary cursor
+                const driftX = Math.sin(now * 0.00055) * 0.16;
+                const driftY = Math.cos(now * 0.00042) * 0.12;
+                const goalX = isCoarse ? driftX : targetX + driftX * 0.35;
+                const goalY = isCoarse ? driftY : targetY + driftY * 0.35;
 
-            currX += (goalX - currX) * 0.06;
-            currY += (goalY - currY) * 0.06;
-            currScroll += (targetScroll - currScroll) * 0.12;
+                currX += (goalX - currX) * 0.06;
+                currY += (goalY - currY) * 0.06;
+                currScroll += (targetScroll - currScroll) * 0.12;
 
-            windXRef.current = currX;
-            const mix = depthStrengthRef.current;
-            const scrollClamp = Math.min(currScroll, 900);
+                windXRef.current = currX;
+                const mix = depthStrengthRef.current;
+                const scrollClamp = Math.min(currScroll, 900);
 
-            if (rigRef.current) {
-                const rx = (-currY * 2.0 * mix).toFixed(3);
-                const ry = (currX * 2.6 * mix).toFixed(3);
-                const sc = (1 + 0.045 * mix).toFixed(4);
-                rigRef.current.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale(${sc})`;
-            }
+                if (rigRef.current) {
+                    const rx = (-currY * 2.0 * mix).toFixed(3);
+                    const ry = (currX * 2.6 * mix).toFixed(3);
+                    const sc = (1 + 0.045 * mix).toFixed(4);
+                    rigRef.current.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale(${sc})`;
+                }
 
-            if (back3dRef.current) {
-                back3dRef.current.style.transform = `translate3d(${(-currX * 8 * mix).toFixed(2)}px, ${(-currY * 5 * mix + scrollClamp * 0.14).toFixed(2)}px, -35px)`;
-            }
-            if (headline3dRef.current) {
-                headline3dRef.current.style.transform = `translate3d(${(-currX * 18 * mix).toFixed(2)}px, ${(-currY * 10 * mix + scrollClamp * 0.24).toFixed(2)}px, 24px)`;
-            }
-            if (mid3dRef.current) {
-                mid3dRef.current.style.transform = `translate3d(${(-currX * 30 * mix).toFixed(2)}px, ${(-currY * 16 * mix + scrollClamp * 0.34).toFixed(2)}px, 50px)`;
-            }
-            if (front3dRef.current) {
-                front3dRef.current.style.transform = `translate3d(${(-currX * 48 * mix).toFixed(2)}px, ${(-currY * 22 * mix + scrollClamp * 0.06).toFixed(2)}px, 85px)`;
-            }
-            if (glassTintRef.current) {
-                glassTintRef.current.style.setProperty('--glass-mx', `${(50 + currX * 38).toFixed(1)}%`);
-                glassTintRef.current.style.setProperty('--glass-my', `${(35 + currY * 28).toFixed(1)}%`);
+                if (back3dRef.current) {
+                    back3dRef.current.style.transform = `translate3d(${(-currX * 8 * mix).toFixed(2)}px, ${(-currY * 5 * mix + scrollClamp * 0.14).toFixed(2)}px, -35px)`;
+                }
+                if (headline3dRef.current) {
+                    headline3dRef.current.style.transform = `translate3d(${(-currX * 18 * mix).toFixed(2)}px, ${(-currY * 10 * mix + scrollClamp * 0.24).toFixed(2)}px, 24px)`;
+                }
+                if (mid3dRef.current) {
+                    mid3dRef.current.style.transform = `translate3d(${(-currX * 30 * mix).toFixed(2)}px, ${(-currY * 16 * mix + scrollClamp * 0.34).toFixed(2)}px, 50px)`;
+                }
+                if (front3dRef.current) {
+                    front3dRef.current.style.transform = `translate3d(${(-currX * 48 * mix).toFixed(2)}px, ${(-currY * 22 * mix + scrollClamp * 0.06).toFixed(2)}px, 85px)`;
+                }
+                if (glassTintRef.current) {
+                    glassTintRef.current.style.setProperty('--glass-mx', `${(50 + currX * 38).toFixed(1)}%`);
+                    glassTintRef.current.style.setProperty('--glass-my', `${(35 + currY * 28).toFixed(1)}%`);
+                }
             }
 
             rafId = requestAnimationFrame(tick3D);
@@ -765,6 +785,7 @@ const Hero = () => {
 
         rafId = requestAnimationFrame(tick3D);
         return () => {
+            io?.disconnect();
             if (rafId) cancelAnimationFrame(rafId);
             window.removeEventListener('pointermove', onPointerMove);
             document.body.removeEventListener('mouseleave', onPointerLeave);
@@ -1001,7 +1022,12 @@ const Hero = () => {
             )}
 
             {/* Minimal Portfolio Actions Dock along bottom wet stone zone */}
-            <div ref={actionsBarRef} className="harbor-actions-bar">
+            <div
+                ref={actionsBarRef}
+                className="harbor-actions-bar"
+                aria-hidden={isIntroActive || undefined}
+                inert={isIntroActive ? '' : undefined}
+            >
                 <div className="harbor-cta-cluster">
                     <Link to="/projects" className="harbor-cta-primary">
                         <span>View Projects</span>
@@ -1373,7 +1399,7 @@ const QuickLinks = () => {
             <div
                 style={{
                     position: 'absolute',
-                    top: '-10%',
+                    top: '0%',
                     left: '-20vw',
                     right: '-20vw',
                     bottom: 0,

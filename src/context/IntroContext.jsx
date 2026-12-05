@@ -61,8 +61,8 @@ export const IntroProvider = ({ children }) => {
                 setIntroState('done');
             }
         };
-        mq.addEventListener('change', onChange);
-        return () => mq.removeEventListener('change', onChange);
+        mq.addEventListener?.('change', onChange);
+        return () => mq.removeEventListener?.('change', onChange);
     }, []);
 
     return (

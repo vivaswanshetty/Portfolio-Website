@@ -1,18 +1,17 @@
 import React, { useRef } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import { motion as Motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { FileCode2, Scale, Copyright, AlertTriangle, ArrowLeft, Mail } from 'lucide-react';
-import { portfolioData } from '../data/portfolioData';
+import { FileCode2, Scale, Copyright, AlertTriangle, Mail } from 'lucide-react';
 
 const Terms = () => {
     const containerRef = useRef(null);
+    const reduced = useReducedMotion();
     const { scrollYProgress } = useScroll({
         target: containerRef,
         offset: ['start start', 'end start']
     });
 
-    const headerY = useTransform(scrollYProgress, [0, 1], [0, 60]);
-    const { contact } = portfolioData;
+    const headerY = useTransform(scrollYProgress, [0, 1], [0, reduced ? 0 : 60]);
 
     const termsSections = [
         {
@@ -39,17 +38,17 @@ const Terms = () => {
 
     return (
         <div className="editorial-page-container" ref={containerRef}>
-            <motion.div
+            <Motion.div
                 style={{
                     textAlign: 'center',
                     marginBottom: '4rem',
                     position: 'relative'
                 }}
             >
-                <motion.div style={{ y: headerY }}>
-                    <div className="editorial-eyebrow-container" style={{ justifyContent: 'center', marginBottom: '0.8rem' }}>
+                <Motion.div style={{ y: headerY }}>
+                    <div className="editorial-eyebrow-container is-centered" style={{ marginBottom: '0.8rem' }}>
                         <span className="editorial-eyebrow-text">
-                            LEGAL TERMS & GOVERNANCE.
+                            LEGAL TERMS &amp; GOVERNANCE.
                         </span>
                         <div className="editorial-eyebrow-rule" />
                     </div>
@@ -60,12 +59,12 @@ const Terms = () => {
                     <p style={{ maxWidth: '600px', margin: '0 auto', fontSize: '0.95rem', color: 'var(--text-muted)', lineHeight: 1.7 }}>
                         Last Updated: 2026. Standard usage terms and intellectual property information.
                     </p>
-                </motion.div>
-            </motion.div>
+                </Motion.div>
+            </Motion.div>
 
             <div style={{ maxWidth: '850px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
                 {termsSections.map((section, idx) => (
-                    <motion.div
+                    <Motion.div
                         key={idx}
                         initial={{ opacity: 0, y: 25 }}
                         whileInView={{ opacity: 1, y: 0 }}
@@ -92,7 +91,7 @@ const Terms = () => {
                         <p style={{ margin: 0, fontSize: '0.92rem', lineHeight: 1.8, color: 'var(--text-muted)' }}>
                             {section.content}
                         </p>
-                    </motion.div>
+                    </Motion.div>
                 ))}
 
                 <div style={{ textAlign: 'center', marginTop: '2rem' }}>

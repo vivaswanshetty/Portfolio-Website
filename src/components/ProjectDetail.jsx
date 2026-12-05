@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useParams, Link } from 'react-router-dom';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
@@ -15,6 +15,14 @@ const ProjectDetail = () => {
     const { slug } = useParams();
     const [selectedImage, setSelectedImage] = useState(null);
     const [activeCategory, setActiveCategory] = useState('All');
+    const lightboxCloseRef = useRef(null);
+    const lightboxOverlayRef = useRef(null);
+    const prevFocusRef = useRef(null);
+
+    const openImageModal = useCallback((item) => {
+        prevFocusRef.current = document.activeElement;
+        setSelectedImage(item);
+    }, []);
 
     const projectIndex = portfolioData.projects.findIndex(p => p.slug === slug);
     const project = portfolioData.projects[projectIndex];
@@ -44,7 +52,7 @@ const ProjectDetail = () => {
 
     // Scroll to top & remember case-study visit so returning to /projects skips replaying the eye intro
     useEffect(() => {
-        window.scrollTo(0, 0);
+        window.scrollTo({ top: 0, behavior: 'instant' });
         try {
             sessionStorage.setItem('projects_from_detail', '1');
         } catch {
@@ -52,19 +60,53 @@ const ProjectDetail = () => {
         }
     }, [slug]);
 
-    // Lock background scroll when lightbox modal is open without layout shift
+    useEffect(() => {
+        if (project?.title) {
+            document.title = `${project.title} | Vivaswan Shetty — Case Study`;
+        }
+    }, [project?.title]);
+
+    // Lock background scroll + manage focus cleanly when lightbox modal is open
     useEffect(() => {
         if (!selectedImage) return undefined;
-        return lockViewportScroll();
+        const unlock = lockViewportScroll();
+        const focusTimer = setTimeout(() => {
+            lightboxCloseRef.current?.focus();
+        }, 30);
+        return () => {
+            clearTimeout(focusTimer);
+            unlock();
+            prevFocusRef.current?.focus?.();
+        };
     }, [selectedImage]);
 
-    // Keyboard navigation for lightbox
+    // Keyboard navigation & focus trap for lightbox
     useEffect(() => {
         if (!selectedImage || !project) return;
         const handleKeyDown = (e) => {
-            if (e.key === 'Escape') setSelectedImage(null);
+            if (e.key === 'Escape') {
+                setSelectedImage(null);
+                return;
+            }
             if (e.key === 'ArrowRight') navigateLightbox(1);
             if (e.key === 'ArrowLeft') navigateLightbox(-1);
+            if (e.key === 'Tab' && lightboxOverlayRef.current) {
+                const focusables = Array.from(
+                    lightboxOverlayRef.current.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
+                );
+                if (focusables.length === 0) return;
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+                if (e.shiftKey) {
+                    if (document.activeElement === first || !lightboxOverlayRef.current.contains(document.activeElement)) {
+                        e.preventDefault();
+                        last.focus();
+                    }
+                } else if (document.activeElement === last || !lightboxOverlayRef.current.contains(document.activeElement)) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            }
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
@@ -208,17 +250,31 @@ const ProjectDetail = () => {
                 {/* Cinematic Hero Cover Showcase Banner */}
                 {project.image && (
                     <Motion.div
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Expand ${project.title} cover image in lightbox`}
                         initial={{ opacity: 0, scale: 0.98 }}
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ duration: 0.7, delay: 0.15 }}
                         className="editorial-card"
                         style={{ padding: 0, overflow: 'hidden', cursor: 'pointer', marginBottom: '3.5rem' }}
-                        onClick={() => setSelectedImage({
+                        onClick={() => openImageModal({
                             src: project.image,
                             title: `${project.title} Cover Artwork`,
                             category: "Official Cover & Brand",
                             description: `Official brand cover and visual identity artwork for ${project.title}. Click controls to browse screenshots.`
                         })}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                openImageModal({
+                                    src: project.image,
+                                    title: `${project.title} Cover Artwork`,
+                                    category: "Official Cover & Brand",
+                                    description: `Official brand cover and visual identity artwork for ${project.title}. Click controls to browse screenshots.`
+                                });
+                            }
+                        }}
                         title="Click to view full-screen in Lightbox"
                     >
                         <div style={{
@@ -241,7 +297,7 @@ const ProjectDetail = () => {
                                 <Maximize2 size={12} /> EXPAND
                             </div>
                         </div>
-                        <div style={{ position: 'relative', width: '100%', maxHeight: '520px', overflow: 'hidden' }}>
+                        <div style={{ position: 'relative', width: '100%', height: 'clamp(220px, 44vw, 520px)', overflow: 'hidden' }}>
                             <img 
                                 src={project.image} 
                                 alt={`${project.title} Official Cover`} 
@@ -323,13 +379,22 @@ const ProjectDetail = () => {
                         {filteredScreenshots.map((item, idx) => (
                             <Motion.div
                                 key={idx}
+                                role="button"
+                                tabIndex={0}
+                                aria-label={`Inspect ${item.title} screenshot in lightbox`}
                                 className="editorial-card"
                                 style={{ padding: 0, overflow: 'hidden', cursor: 'pointer' }}
                                 initial={{ opacity: 0, y: 30 }}
                                 whileInView={{ opacity: 1, y: 0 }}
                                 viewport={{ once: true }}
                                 transition={{ duration: 0.5, delay: idx * 0.06 }}
-                                onClick={() => setSelectedImage(item)}
+                                onClick={() => openImageModal(item)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        openImageModal(item);
+                                    }
+                                }}
                             >
                                 <div style={{
                                     padding: '0.6rem 1rem',
@@ -340,7 +405,7 @@ const ProjectDetail = () => {
                                     background: 'rgba(3, 7, 18, 0.8)'
                                 }}>
                                     <span style={{ fontFamily: 'monospace', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                                        SCREEN 0{idx + 1}
+                                        SCREEN {String(idx + 1).padStart(2, '0')}
                                     </span>
                                     <span className="editorial-badge" style={{ padding: '0.2rem 0.5rem', fontSize: '0.68rem' }}>
                                         {item.category}
@@ -530,7 +595,11 @@ const ProjectDetail = () => {
                 <AnimatePresence>
                     {selectedImage && (
                         <Motion.div
+                            ref={lightboxOverlayRef}
                             className="lightbox-overlay"
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label={selectedImage.title}
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
@@ -539,7 +608,7 @@ const ProjectDetail = () => {
                             style={{
                                 position: 'fixed',
                                 inset: 0,
-                                background: 'rgba(3, 7, 18, 0.84)',
+                                background: 'rgba(3, 7, 18, 0.86)',
                                 backdropFilter: 'blur(16px)',
                                 WebkitBackdropFilter: 'blur(16px)',
                                 zIndex: 999999,
@@ -548,45 +617,41 @@ const ProjectDetail = () => {
                                 justifyContent: 'center',
                                 overflowY: 'auto',
                                 overscrollBehavior: 'contain',
-                                padding: 'clamp(1.25rem, 3.5vw, 2.5rem) clamp(1rem, 4vw, 4.5rem)',
-                                boxSizing: 'border-box',
-                                transform: 'translateZ(0)',
-                                willChange: 'opacity',
-                                WebkitBackfaceVisibility: 'hidden'
+                                padding: 'clamp(1.25rem, 3.5vw, 2.5rem) clamp(3.5rem, 6vw, 4.75rem)',
+                                boxSizing: 'border-box'
                             }}
                         >
-                            {/* Floating Prev / Next Controls outside the card */}
+                            {/* Floating Prev / Next Controls anchored to viewport outside modal frame */}
                             {screenshots.length > 1 && (
                                 <>
-                                    <button 
-                                        onClick={handlePrevImage} 
+                                    <button
+                                        type="button"
+                                        onClick={handlePrevImage}
                                         style={{
                                             position: 'fixed',
-                                            left: '1rem',
+                                            left: '0.85rem',
                                             top: '50%',
                                             transform: 'translateY(-50%)',
-                                            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)), rgba(10, 12, 18, 0.72)',
-                                            backdropFilter: 'blur(20px) saturate(180%)',
-                                            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                                            border: '1px solid rgba(255, 255, 255, 0.18)',
-                                            boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 8px 24px rgba(0, 0, 0, 0.45)',
+                                            background: 'rgba(10, 12, 18, 0.88)',
+                                            border: '1px solid rgba(255, 255, 255, 0.22)',
+                                            boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 8px 24px rgba(0, 0, 0, 0.5)',
                                             color: '#ffffff',
-                                            width: '42px',
-                                            height: '42px',
+                                            width: '40px',
+                                            height: '40px',
                                             borderRadius: '50%',
                                             display: 'flex',
                                             alignItems: 'center',
                                             justifyContent: 'center',
                                             cursor: 'pointer',
                                             zIndex: 1000000,
-                                            transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
+                                            transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s ease'
                                         }}
                                         onMouseEnter={(e) => {
-                                            e.currentTarget.style.background = 'rgba(255, 255, 255, 0.22)';
+                                            e.currentTarget.style.background = 'rgba(239, 68, 68, 0.88)';
                                             e.currentTarget.style.transform = 'translateY(-50%) scale(1.08)';
                                         }}
                                         onMouseLeave={(e) => {
-                                            e.currentTarget.style.background = 'linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)), rgba(10, 12, 18, 0.72)';
+                                            e.currentTarget.style.background = 'rgba(10, 12, 18, 0.88)';
                                             e.currentTarget.style.transform = 'translateY(-50%) scale(1)';
                                         }}
                                         title="Previous (Left Arrow)"
@@ -594,35 +659,34 @@ const ProjectDetail = () => {
                                     >
                                         <ChevronLeft size={20} />
                                     </button>
-                                    <button 
-                                        onClick={handleNextImage} 
+                                    <button
+                                        type="button"
+                                        onClick={handleNextImage}
                                         style={{
                                             position: 'fixed',
-                                            right: '1rem',
+                                            right: '0.85rem',
                                             top: '50%',
                                             transform: 'translateY(-50%)',
-                                            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)), rgba(10, 12, 18, 0.72)',
-                                            backdropFilter: 'blur(20px) saturate(180%)',
-                                            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-                                            border: '1px solid rgba(255, 255, 255, 0.18)',
-                                            boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 8px 24px rgba(0, 0, 0, 0.45)',
+                                            background: 'rgba(10, 12, 18, 0.88)',
+                                            border: '1px solid rgba(255, 255, 255, 0.22)',
+                                            boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 8px 24px rgba(0, 0, 0, 0.5)',
                                             color: '#ffffff',
-                                            width: '42px',
-                                            height: '42px',
+                                            width: '40px',
+                                            height: '40px',
                                             borderRadius: '50%',
                                             display: 'flex',
                                             alignItems: 'center',
                                             justifyContent: 'center',
                                             cursor: 'pointer',
                                             zIndex: 1000000,
-                                            transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
+                                            transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s ease'
                                         }}
                                         onMouseEnter={(e) => {
-                                            e.currentTarget.style.background = 'rgba(255, 255, 255, 0.22)';
+                                            e.currentTarget.style.background = 'rgba(239, 68, 68, 0.88)';
                                             e.currentTarget.style.transform = 'translateY(-50%) scale(1.08)';
                                         }}
                                         onMouseLeave={(e) => {
-                                            e.currentTarget.style.background = 'linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)), rgba(10, 12, 18, 0.72)';
+                                            e.currentTarget.style.background = 'rgba(10, 12, 18, 0.88)';
                                             e.currentTarget.style.transform = 'translateY(-50%) scale(1)';
                                         }}
                                         title="Next (Right Arrow)"
@@ -633,7 +697,7 @@ const ProjectDetail = () => {
                                 </>
                             )}
 
-                            {/* Scrollable Liquid Glass Center Modal Card */}
+                            {/* Scrollable Center Modal Card (opaque obsidian tint without redundant nested blur) */}
                             <Motion.div
                                 initial={{ scale: 0.98, opacity: 0 }}
                                 animate={{ scale: 1, opacity: 1 }}
@@ -644,18 +708,14 @@ const ProjectDetail = () => {
                                     width: '100%',
                                     maxWidth: isModalPortrait ? '460px' : '1020px',
                                     margin: 'auto',
-                                    background: 'linear-gradient(145deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.02) 100%), rgba(10, 12, 18, 0.78)',
-                                    backdropFilter: 'blur(32px) saturate(190%)',
-                                    WebkitBackdropFilter: 'blur(32px) saturate(190%)',
+                                    background: 'linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.015) 100%), #0a0c13',
                                     border: '1px solid rgba(255, 255, 255, 0.16)',
                                     borderRadius: isModalPortrait ? '24px' : '20px',
                                     position: 'relative',
                                     display: 'flex',
                                     flexDirection: 'column',
                                     overflow: 'hidden',
-                                    boxShadow: '0 32px 90px -12px rgba(0, 0, 0, 0.9), inset 0 1px 1px rgba(255, 255, 255, 0.25), inset 0 -1px 1px rgba(0, 0, 0, 0.4)',
-                                    transform: 'translateZ(0)',
-                                    willChange: 'transform, opacity'
+                                    boxShadow: '0 32px 90px -12px rgba(0, 0, 0, 0.9), inset 0 1px 1px rgba(255, 255, 255, 0.2), inset 0 -1px 1px rgba(0, 0, 0, 0.4)'
                                 }}
                             >
                                 {/* Non-overlapping Liquid Glass Header Bar with Close Button */}
@@ -672,6 +732,7 @@ const ProjectDetail = () => {
                                         {selectedImage.category}
                                     </span>
                                     <button
+                                        ref={lightboxCloseRef}
                                         type="button"
                                         onClick={() => setSelectedImage(null)}
                                         style={{

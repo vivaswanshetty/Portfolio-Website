@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef } from 'react';
-import { motion as Motion, useInView, useScroll, useTransform } from 'framer-motion';
+import React, { useEffect, useId, useMemo, useRef } from 'react';
+import { motion as Motion, useInView, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 
 /**
  * Masked upward text reveal (Hollowmere line-reveal technique).
@@ -7,8 +7,11 @@ import { motion as Motion, useInView, useScroll, useTransform } from 'framer-mot
 export const LineReveal = ({ children, delay = 0, className = '', as = 'div' }) => {
     const ref = useRef(null);
     const isInView = useInView(ref, { once: true, margin: '-12% 0px' });
+    const reduced = useReducedMotion();
 
-    const inner = (
+    const inner = reduced ? (
+        <span className="kinetic-line-inner">{children}</span>
+    ) : (
         <Motion.span
             className="kinetic-line-inner"
             initial={{ y: '105%' }}
@@ -31,33 +34,29 @@ export const LineReveal = ({ children, delay = 0, className = '', as = 'div' }) 
 export const RuleDraw = ({ delay = 0.14, className = '', center = false }) => {
     const ref = useRef(null);
     const isInView = useInView(ref, { once: true, margin: '-12% 0px' });
+    const reduced = useReducedMotion();
 
     return (
         <Motion.div
             ref={ref}
             className={`kinetic-rule-draw ${className}`}
             style={{ transformOrigin: center ? 'center' : 'left center' }}
-            initial={{ scaleX: 0 }}
-            animate={isInView ? { scaleX: 1 } : { scaleX: 0 }}
-            transition={{ duration: 1.0, delay, ease: [0.2, 0.8, 0.2, 1] }}
+            initial={reduced ? false : { scaleX: 0 }}
+            animate={reduced || isInView ? { scaleX: 1 } : { scaleX: 0 }}
+            transition={reduced ? { duration: 0 } : { duration: 1.0, delay, ease: [0.2, 0.8, 0.2, 1] }}
         />
     );
 };
 
 /**
- * Character-by-character scroll-scrubbed reveal paragraph (0.2 -> 1.0 opacity).
+ * Character-by-character scroll-scrubbed reveal paragraph (0.28 -> 1.0 opacity).
  */
 const ScrollChar = ({ char, progress, range }) => {
-    const opacity = useTransform(progress, range, [0.18, 1]);
+    const opacity = useTransform(progress, range, [0.28, 1]);
     return (
-        <span className="kinetic-char-wrap">
-            <span className="kinetic-char-ghost" aria-hidden="true">
-                {char}
-            </span>
-            <Motion.span style={{ opacity }} className="kinetic-char-live">
-                {char}
-            </Motion.span>
-        </span>
+        <Motion.span style={{ opacity }} className="kinetic-char-live-inline">
+            {char}
+        </Motion.span>
     );
 };
 
@@ -75,6 +74,7 @@ function buildWordEntries(text) {
 
 export const CharScrollText = ({ text, className = '' }) => {
     const containerRef = useRef(null);
+    const reduced = useReducedMotion();
     const { scrollYProgress } = useScroll({
         target: containerRef,
         offset: ['start 0.85', 'end 0.35'],
@@ -83,26 +83,32 @@ export const CharScrollText = ({ text, className = '' }) => {
     const wordEntries = useMemo(() => buildWordEntries(text), [text]);
     const totalChars = text.length || 1;
 
+    if (reduced) {
+        return <p ref={containerRef} className={`kinetic-scroll-paragraph ${className}`}>{text}</p>;
+    }
+
     return (
-        <p ref={containerRef} className={`kinetic-scroll-paragraph ${className}`}>
-            {wordEntries.map(({ word, startIdx }, wIdx) => (
-                <span key={`${wIdx}-${word}`} className="kinetic-scroll-word">
-                    {word.split('').map((ch, cIdx) => {
-                        const idx = startIdx + cIdx;
-                        const start = idx / totalChars;
-                        const end = Math.min(1, start + 1 / totalChars + 0.04);
-                        return (
-                            <ScrollChar
-                                key={`${idx}-${ch}`}
-                                char={ch}
-                                progress={scrollYProgress}
-                                range={[start, end]}
-                            />
-                        );
-                    })}
-                    {wIdx < wordEntries.length - 1 ? '\u00A0' : ''}
-                </span>
-            ))}
+        <p ref={containerRef} className={`kinetic-scroll-paragraph ${className}`} aria-label={text}>
+            <span aria-hidden="true">
+                {wordEntries.map(({ word, startIdx }, wIdx) => (
+                    <span key={`${wIdx}-${word}`} className="kinetic-scroll-word">
+                        {word.split('').map((ch, cIdx) => {
+                            const idx = startIdx + cIdx;
+                            const start = idx / totalChars;
+                            const end = Math.min(1, start + 1 / totalChars + 0.04);
+                            return (
+                                <ScrollChar
+                                    key={`${idx}-${ch}`}
+                                    char={ch}
+                                    progress={scrollYProgress}
+                                    range={[start, end]}
+                                />
+                            );
+                        })}
+                        {wIdx < wordEntries.length - 1 ? '\u00A0' : ''}
+                    </span>
+                ))}
+            </span>
         </p>
     );
 };
@@ -112,10 +118,11 @@ export const CharScrollText = ({ text, className = '' }) => {
  */
 export const MagnetContainer = ({ children, strength = 4, className = '' }) => {
     const ref = useRef(null);
+    const reduced = useReducedMotion();
 
     const handleMove = (e) => {
         const el = ref.current;
-        if (!el || window.matchMedia?.('(pointer: coarse)')?.matches) return;
+        if (reduced || !el || window.matchMedia?.('(pointer: coarse)')?.matches) return;
         const rect = el.getBoundingClientRect();
         const dx = e.clientX - (rect.left + rect.width / 2);
         const dy = e.clientY - (rect.top + rect.height / 2);
@@ -266,6 +273,8 @@ export const EmberFallCanvas = ({ tone = 'crimson', widthPx = 110, heightPx = 22
  * with a central continuous light-stream cascade pouring through the notch.
  */
 export const KineticSeamDivider = ({ tone = 'crimson', label = '' }) => {
+    const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+    const gradId = `seamEdge-${tone}-${uid}`;
     return (
         <div className="kinetic-seam-wrap" aria-hidden="true">
             <svg
@@ -274,7 +283,7 @@ export const KineticSeamDivider = ({ tone = 'crimson', label = '' }) => {
                 preserveAspectRatio="none"
             >
                 <defs>
-                    <linearGradient id={`seamEdge-${tone}`} x1="0" y1="0" x2="1" y2="0">
+                    <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="0">
                         <stop offset="0%" stopColor="rgba(239, 68, 68, 0)" />
                         <stop offset="32%" stopColor={tone === 'cyan' ? 'rgba(56,189,248,0.45)' : 'rgba(239,68,68,0.5)'} />
                         <stop offset="50%" stopColor="rgba(248, 250, 252, 0.85)" />
@@ -289,7 +298,7 @@ export const KineticSeamDivider = ({ tone = 'crimson', label = '' }) => {
                 <path
                     d="M0,26 L210,58 L385,34 L540,72 L676,42 L720,84 L764,42 L910,70 L1085,36 L1260,64 L1440,28"
                     fill="none"
-                    stroke={`url(#seamEdge-${tone})`}
+                    stroke={`url(#${gradId})`}
                     strokeWidth="1.5"
                 />
             </svg>

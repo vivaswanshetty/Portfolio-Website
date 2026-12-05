@@ -43,9 +43,12 @@ export function enforcePerimeterExclusion(nx, ny, isMobile = false) {
         const pushTop = halfBoxY - Math.abs(y);
         if (pushRight < pushTop * 1.15) {
             x = x >= 0 ? 0.80 : -0.80;
+        } else if (y < 0) {
+            // Sweep smoothly below central text without flipping X across x=0
+            y = -0.66;
         } else {
-            y = y >= 0 ? 0.66 : -0.66;
-            if (y > 0 && Math.abs(x) < 0.62) {
+            y = 0.66;
+            if (Math.abs(x) < 0.62) {
                 x = x >= 0 ? 0.78 : -0.78;
             }
         }
@@ -144,10 +147,10 @@ export function computeRouteTargetPose(pathname, scrollProgress = 0, isMobile = 
     const a = keyframes[i];
     const b = keyframes[i + 1];
 
-    // Sweep along upper/outer perimeter arc if crossing horizontally across center
+    // Sweep along lower perimeter arc whenever crossing horizontally across center so drone avoids top navbar & never snaps X
     const crossesCenter = Math.sign(a.x) !== Math.sign(b.x);
     const rawX = lerp(a.x, b.x, t);
-    const arcY = crossesCenter ? Math.sin(t * Math.PI) * (a.y + b.y >= 0 ? 0.34 : -0.24) : Math.sin(t * Math.PI) * -0.06;
+    const arcY = crossesCenter ? Math.sin(t * Math.PI) * -0.78 : Math.sin(t * Math.PI) * -0.06;
     const rawY = lerp(a.y, b.y, t) + arcY;
 
     const guarded = enforcePerimeterExclusion(rawX, rawY, isMobile);

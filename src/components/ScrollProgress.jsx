@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { motion, useScroll, useMotionValueEvent } from 'framer-motion';
+import { motion as Motion, useScroll, useMotionValueEvent } from 'framer-motion';
 
 const ScrollProgress = () => {
     const { scrollYProgress } = useScroll();
@@ -10,6 +10,7 @@ const ScrollProgress = () => {
         const handleScroll = () => {
             setIsVisible(window.scrollY > 100);
         };
+        handleScroll();
         window.addEventListener('scroll', handleScroll, { passive: true });
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
@@ -19,8 +20,9 @@ const ScrollProgress = () => {
     });
 
     return (
-        <motion.div
+        <Motion.div
             className="scroll-progress-indicator"
+            aria-hidden="true"
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: isVisible ? 1 : 0, x: isVisible ? 0 : 20 }}
             transition={{ duration: 0.3 }}
@@ -28,25 +30,26 @@ const ScrollProgress = () => {
                 position: 'fixed',
                 top: '50%',
                 right: '0.8rem',
-                transform: 'translateY(-50%)',
+                y: '-50%',
                 zIndex: 999,
+                pointerEvents: 'none',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
-                gap: '0.5rem'
+                gap: '0.5rem',
             }}
         >
-            <motion.div
+            <div
                 style={{
                     width: '2px',
                     height: '120px',
                     background: 'rgba(255, 255, 255, 0.1)',
                     borderRadius: '1px',
                     position: 'relative',
-                    overflow: 'hidden'
+                    overflow: 'hidden',
                 }}
             >
-                <motion.div
+                <Motion.div
                     style={{
                         position: 'absolute',
                         top: 0,
@@ -55,23 +58,23 @@ const ScrollProgress = () => {
                         height: '100%',
                         background: 'linear-gradient(180deg, #ef4444, #ffffff)',
                         scaleY: scrollYProgress,
-                        transformOrigin: 'top'
+                        transformOrigin: 'top',
                     }}
                 />
-            </motion.div>
+            </div>
 
-            <motion.span
+            <span
                 style={{
                     fontSize: '0.6rem',
                     color: 'var(--text-muted)',
                     writingMode: 'vertical-rl',
                     textOrientation: 'mixed',
-                    letterSpacing: '0.05em'
+                    letterSpacing: '0.05em',
                 }}
             >
                 {percent}%
-            </motion.span>
-        </motion.div>
+            </span>
+        </Motion.div>
     );
 };
 

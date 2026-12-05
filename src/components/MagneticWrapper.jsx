@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { motion, useMotionValue, useSpring, useReducedMotion } from 'framer-motion';
+import { motion as Motion, useMotionValue, useSpring, useReducedMotion } from 'framer-motion';
 
 const MagneticWrapper = ({ 
     children, 
@@ -26,9 +26,10 @@ const MagneticWrapper = ({
         );
     }
 
-    const handleMouseMove = (e) => {
-        if (!ref.current) return;
+    const handlePointerMove = (e) => {
+        if (e.pointerType === 'touch' || !ref.current) return;
         const rect = ref.current.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
         const centerX = rect.left + rect.width / 2;
         const centerY = rect.top + rect.height / 2;
 
@@ -48,10 +49,10 @@ const MagneticWrapper = ({
     };
 
     return (
-        <motion.div
+        <Motion.div
             ref={ref}
-            onMouseMove={handleMouseMove}
-            onMouseLeave={handleMouseLeave}
+            onPointerMove={handlePointerMove}
+            onPointerLeave={handleMouseLeave}
             style={{
                 x: springX,
                 y: springY,
@@ -61,7 +62,7 @@ const MagneticWrapper = ({
             className={className}
         >
             {children}
-        </motion.div>
+        </Motion.div>
     );
 };
 

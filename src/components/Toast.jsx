@@ -1,13 +1,15 @@
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
-import { useToast } from '../context/ToastContext';
+import { useToast } from '../context/useToast';
 
 export const ToastContainer = () => {
     const { toasts, removeToast } = useToast();
 
     return (
         <div
+            role="status"
+            aria-live="polite"
             style={{
                 position: 'fixed',
                 bottom: '2rem',
@@ -37,7 +39,7 @@ export const ToastContainer = () => {
                     }
 
                     return (
-                        <motion.div
+                        <Motion.div
                             key={toast.id}
                             initial={{ opacity: 0, y: 20, scale: 0.95 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -67,6 +69,7 @@ export const ToastContainer = () => {
                             <Icon size={18} color={iconColor} style={{ flexShrink: 0 }} />
                             <span>{toast.message}</span>
                             <button
+                                type="button"
                                 onClick={() => removeToast(toast.id)}
                                 style={{
                                     marginLeft: '0.5rem',
@@ -86,7 +89,7 @@ export const ToastContainer = () => {
                             >
                                 <X size={14} />
                             </button>
-                        </motion.div>
+                        </Motion.div>
                     );
                 })}
             </AnimatePresence>

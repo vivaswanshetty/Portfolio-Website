@@ -9,6 +9,20 @@ import {
     GUTTER_INSET,
 } from './skillsGallery';
 
+function drawRoundedRectPath(ctx, x, y, w, h, r) {
+    if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(x, y, w, h, r);
+        return;
+    }
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+}
+
 function drawSeededStars(ctx, w, h, seed, color = 'rgba(248, 250, 252, 0.28)') {
     let s = seed >>> 0;
     const rand = () => {
@@ -332,7 +346,7 @@ function renderCellArtwork(ctx, idx, w, h) {
         ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
         ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.roundRect(cx - 108, cy - 190, 216, 365, 34);
+        drawRoundedRectPath(ctx, cx - 108, cy - 190, 216, 365, 34);
         ctx.stroke();
 
         // Biometric crimson heartbeat waveform
@@ -566,7 +580,7 @@ export function createPlaqueCanvas(skill) {
     // Subtle crisp hairline anchor for readability over corridor gradient
     ctx.fillStyle = 'rgba(8, 11, 18, 0.72)';
     ctx.beginPath();
-    ctx.roundRect(10, 26, 616, 212, 12);
+    drawRoundedRectPath(ctx, 10, 26, 616, 212, 12);
     ctx.fill();
     ctx.strokeStyle = 'rgba(248, 250, 252, 0.14)';
     ctx.lineWidth = 2;

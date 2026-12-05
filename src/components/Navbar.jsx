@@ -108,19 +108,32 @@ const Navbar = () => {
         return () => window.removeEventListener('scroll', onScroll);
     }, [location.pathname]);
 
-    // Focus management when menu opens/closes
+    // Close mobile menu cleanly on browser Back/Forward navigation
     useEffect(() => {
+        const handlePop = () => setIsOpen(false);
+        window.addEventListener('popstate', handlePop);
+        return () => window.removeEventListener('popstate', handlePop);
+    }, []);
+
+    // Focus management + CyberDrone suppression body class when menu opens/closes
+    useEffect(() => {
+        let timer = null;
         if (isOpen) {
-            // Move focus to first nav link inside mobile menu
-            const timer = setTimeout(() => {
+            document.body.classList.add('mobile-menu-open');
+            timer = setTimeout(() => {
                 firstNavLinkRef.current?.focus();
             }, 50);
-            return () => clearTimeout(timer);
-        } else if (prevIsOpenRef.current) {
-            // Return focus to toggle button when closed
-            toggleBtnRef.current?.focus();
+        } else {
+            document.body.classList.remove('mobile-menu-open');
+            if (prevIsOpenRef.current) {
+                toggleBtnRef.current?.focus();
+            }
         }
         prevIsOpenRef.current = isOpen;
+        return () => {
+            if (timer) clearTimeout(timer);
+            document.body.classList.remove('mobile-menu-open');
+        };
     }, [isOpen]);
 
     // Escape key listener & Focus Trap while open
@@ -139,21 +152,19 @@ const Navbar = () => {
                     ? Array.from(menuContainerRef.current.querySelectorAll('a[href], button:not([disabled])'))
                     : [];
 
-                const allFocusable = [...focusableInMenu, toggleBtnRef.current].filter(Boolean);
+                const allFocusable = [toggleBtnRef.current, ...focusableInMenu].filter(Boolean);
                 if (allFocusable.length === 0) return;
 
                 const firstEl = allFocusable[0];
                 const lastEl = allFocusable[allFocusable.length - 1];
 
                 if (e.shiftKey) {
-                    // Shift + Tab (backward)
-                    if (document.activeElement === firstEl) {
+                    if (document.activeElement === firstEl || !allFocusable.includes(document.activeElement)) {
                         e.preventDefault();
                         lastEl.focus();
                     }
                 } else {
-                    // Tab (forward)
-                    if (document.activeElement === lastEl) {
+                    if (document.activeElement === lastEl || !allFocusable.includes(document.activeElement)) {
                         e.preventDefault();
                         firstEl.focus();
                     }
@@ -214,6 +225,8 @@ const Navbar = () => {
                             <NavLink
                                 to="/"
                                 className="navbar-logo"
+                                tabIndex={isOpen ? -1 : undefined}
+                                aria-hidden={isOpen || undefined}
                                 onClick={() => {
                                     setIsOpen(false);
                                     clearHoverNow();
@@ -291,6 +304,8 @@ const Navbar = () => {
                                 <button
                                     type="button"
                                     onClick={toggleMute}
+                                    tabIndex={isOpen ? -1 : undefined}
+                                    aria-hidden={isOpen || undefined}
                                     className={`navbar-audio-btn${isMuted ? ' muted' : ' active'}`}
                                     aria-pressed={!isMuted}
                                     aria-label={isMuted ? 'Unmute background audio' : 'Mute background audio'}
@@ -299,6 +314,7 @@ const Navbar = () => {
                                 </button>
                                 <Motion.button
                                     ref={toggleBtnRef}
+                                    type="button"
                                     onClick={() => setIsOpen(!isOpen)}
                                     className="mobile-toggle"
                                     whileTap={{ scale: 0.9 }}
@@ -392,10 +408,10 @@ const Navbar = () => {
                         role="dialog"
                         aria-modal="true"
                         aria-label="Mobile Navigation"
-                        initial={{ opacity: 0, backdropFilter: 'blur(0px)' }}
-                        animate={{ opacity: 1, backdropFilter: 'blur(20px)' }}
-                        exit={{ opacity: 0, backdropFilter: 'blur(0px)' }}
-                        transition={{ duration: 0.3 }}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.25 }}
                         className="mobile-menu"
                     >
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', width: '100%', maxWidth: '320px' }}>

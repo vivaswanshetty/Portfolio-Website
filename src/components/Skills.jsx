@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import * as THREE from 'three';
 import {
@@ -157,6 +158,11 @@ const Skills = () => {
     const flyerRef = useRef(null);
     const pillRef = useRef(null);
     const sheetUrlRef = useRef('');
+    const drawerRef = useRef(null);
+    const drawerCloseRef = useRef(null);
+    const drawerPrevFocusRef = useRef(null);
+    const addTimerRef = useRef(null);
+    const copyTimerRef = useRef(null);
 
     const placements = useMemo(() => buildCorridorFramePlacements(), []);
 
@@ -432,13 +438,36 @@ const Skills = () => {
     );
 
     useEffect(() => {
+        const flyerEl = flyerRef.current;
         return () => {
             if (detailsTimerRef.current) clearTimeout(detailsTimerRef.current);
+            if (addTimerRef.current) clearTimeout(addTimerRef.current);
+            if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+            flyerEl?.getAnimations?.().forEach((a) => {
+                try {
+                    a.cancel();
+                } catch {
+                    // ignore
+                }
+            });
         };
     }, []);
 
     // Return to 3D Gallery in front of the outer-wall copy of the last inspected skill
     const returnToGallery = useCallback(() => {
+        if (detailsTimerRef.current) {
+            clearTimeout(detailsTimerRef.current);
+            detailsTimerRef.current = null;
+        }
+        flyerRef.current?.getAnimations?.().forEach((a) => {
+            try {
+                a.cancel();
+            } catch {
+                // ignore
+            }
+        });
+        if (flyerRef.current) flyerRef.current.style.opacity = '0';
+
         setActiveSkillIdx(null);
         setListOpen(false);
         setDetailsReady(false);
@@ -488,7 +517,21 @@ const Skills = () => {
             ? walkStart
             : { ...walkStart, th: startD + 0.16, r: walkStart.r - 0.35 };
 
-        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        let renderer;
+        try {
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        } catch {
+            // Graceful fallback to List View when WebGL is disabled or context creation fails
+            const fallbackSheet = buildSkillsMasterSheet();
+            sheetUrlRef.current = fallbackSheet.dataUrl;
+            queueMicrotask(() => {
+                setSheetUrl(fallbackSheet.dataUrl);
+                setIntroReady(true);
+                setVeilGone(true);
+                setListOpen(true);
+            });
+            return undefined;
+        }
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -560,6 +603,7 @@ const Skills = () => {
         scene.add(ceilMesh);
 
         // Shared master artwork sheet + plaque textures
+        const fontsAlreadyLoaded = document.fonts?.status === 'loaded';
         const initialSheet = buildSkillsMasterSheet();
         sheetUrlRef.current = initialSheet.dataUrl;
         let disposed = false;
@@ -678,21 +722,23 @@ const Skills = () => {
             if (startedIntro || disposed) return;
             startedIntro = true;
 
-            // Redraw artwork sheet + museum labels once bundled/web fonts (Outfit, Inter, Space Grotesk) finish loading
-            const refreshed = buildSkillsMasterSheet();
-            sheetUrlRef.current = refreshed.dataUrl;
-            setSheetUrl(refreshed.dataUrl);
-            masterSheetTex.image = refreshed.canvas;
-            masterSheetTex.needsUpdate = true;
-            skillCropTextures.forEach((t) => {
-                t.needsUpdate = true;
-            });
+            // Avoid duplicate 1744x2336 rasterization & plaque rebuild if fonts already finished loading on mount
+            if (!fontsAlreadyLoaded) {
+                const refreshed = buildSkillsMasterSheet();
+                sheetUrlRef.current = refreshed.dataUrl;
+                setSheetUrl(refreshed.dataUrl);
+                masterSheetTex.image = refreshed.canvas;
+                masterSheetTex.needsUpdate = true;
+                skillCropTextures.forEach((t) => {
+                    t.needsUpdate = true;
+                });
 
-            SKILLS_GALLERY_ITEMS.forEach((skill, idx) => {
-                const freshPlaque = createPlaqueCanvas(skill);
-                plaqueTextures[idx].image = freshPlaque;
-                plaqueTextures[idx].needsUpdate = true;
-            });
+                SKILLS_GALLERY_ITEMS.forEach((skill, idx) => {
+                    const freshPlaque = createPlaqueCanvas(skill);
+                    plaqueTextures[idx].image = freshPlaque;
+                    plaqueTextures[idx].needsUpdate = true;
+                });
+            }
 
             setIntroReady(true);
             setVeilGone(true);
@@ -731,8 +777,20 @@ const Skills = () => {
         const timer = new THREE.Timer();
         timer.connect(document);
 
+        let contextLost = false;
+        const onContextLost = (e) => {
+            e.preventDefault();
+            contextLost = true;
+            if (rafId) cancelAnimationFrame(rafId);
+            setIntroReady(true);
+            setVeilGone(true);
+            setListOpen(true);
+        };
+        canvas.addEventListener('webglcontextlost', onContextLost, false);
+
         let rafId = 0;
         const tick = () => {
+            if (disposed || contextLost) return;
             timer.update();
             const dt = Math.min(timer.getDelta() || 0.016, 0.1);
 
@@ -799,8 +857,7 @@ const Skills = () => {
                         window.innerHeight
                     );
                     if (rect) {
-                        pillRef.current.style.left = `${(rect.left + rect.width / 2).toFixed(1)}px`;
-                        pillRef.current.style.top = `${(rect.top + rect.height * 0.55).toFixed(1)}px`;
+                        pillRef.current.style.transform = `translate3d(${(rect.left + rect.width / 2).toFixed(1)}px, ${(rect.top + rect.height * 0.55).toFixed(1)}px, 0) translate(-50%, -50%)`;
                         pillRef.current.style.opacity = '1';
                     }
                 } else if (nav.isSmall) {
@@ -818,6 +875,7 @@ const Skills = () => {
             clearTimeout(failsafe);
             cancelAnimationFrame(rafId);
             window.removeEventListener('resize', onResize);
+            canvas.removeEventListener('webglcontextlost', onContextLost);
             timer.dispose();
             disposables.forEach((d) => d.dispose?.());
             renderer.dispose();
@@ -915,8 +973,7 @@ const Skills = () => {
 
             if (pillRef.current) {
                 if (overFocused) {
-                    pillRef.current.style.left = `${e.clientX}px`;
-                    pillRef.current.style.top = `${e.clientY}px`;
+                    pillRef.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -50%)`;
                     pillRef.current.style.opacity = '1';
                 } else {
                     pillRef.current.style.opacity = '0';
@@ -1012,7 +1069,7 @@ const Skills = () => {
         if (!activeSkill) return;
 
         const reduced = navRef.current.reducedMotion;
-        const itemKey = `${activeSkill.id}::${selectedLayer}::${selectedTier}::${selectedFrameId}`;
+        const itemKey = `${activeSkill.id}::${selectedLayer}::${selectedTier}::${selectedVerification}::${selectedFrameId}`;
 
         setStackItems((prev) => {
             const existingIdx = prev.findIndex((entry) => entry.key === itemKey);
@@ -1046,7 +1103,8 @@ const Skills = () => {
         if (reduced) {
             setStackItems((prev) => prev.map((entry) => ({ ...entry, animateIn: true })));
         } else {
-            setTimeout(() => {
+            if (addTimerRef.current) clearTimeout(addTimerRef.current);
+            addTimerRef.current = setTimeout(() => {
                 setStackItems((prev) =>
                     prev.map((entry) => (entry.key === itemKey ? { ...entry, animateIn: true } : entry))
                 );
@@ -1073,7 +1131,7 @@ const Skills = () => {
             '==========================================',
             ...stackItems.map(
                 (item, idx) =>
-                    `${idx + 1}. ${item.title} (${item.proficiency}%) — ${item.layer} / ${item.tier} [Weight ${item.qty}x]`
+                    `${idx + 1}. ${item.title} (${item.proficiency}%) — ${item.layer} / ${item.tier} / ${item.verification} [Weight ${item.qty}x]`
             ),
             '',
             'Discuss implementation at: vivaswanprofessional@gmail.com',
@@ -1082,11 +1140,46 @@ const Skills = () => {
         try {
             await navigator.clipboard.writeText(summary);
             setBriefCopied(true);
-            setTimeout(() => setBriefCopied(false), 2000);
+            if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+            copyTimerRef.current = setTimeout(() => setBriefCopied(false), 2000);
         } catch {
             // clipboard unavailable
         }
     };
+
+    // Focus trap & restore for Stack Shortlist Drawer
+    useEffect(() => {
+        if (!drawerOpen) return undefined;
+        drawerPrevFocusRef.current = document.activeElement;
+        const focusTimer = setTimeout(() => {
+            drawerCloseRef.current?.focus();
+        }, 40);
+        const onKeyDown = (e) => {
+            if (e.key === 'Tab' && drawerRef.current) {
+                const focusables = Array.from(
+                    drawerRef.current.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
+                );
+                if (focusables.length === 0) return;
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+                if (e.shiftKey) {
+                    if (document.activeElement === first || !drawerRef.current.contains(document.activeElement)) {
+                        e.preventDefault();
+                        last.focus();
+                    }
+                } else if (document.activeElement === last || !drawerRef.current.contains(document.activeElement)) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => {
+            clearTimeout(focusTimer);
+            window.removeEventListener('keydown', onKeyDown);
+            drawerPrevFocusRef.current?.focus?.();
+        };
+    }, [drawerOpen]);
 
     // Related capabilities strip on Spec Sheet (current + next 3 capabilities wrapping 0..8)
     const relatedCards = useMemo(() => {
@@ -1125,19 +1218,20 @@ const Skills = () => {
             className={`skills-corridor-root${introReady ? ' intro-started' : ''}${isOverlayOpen ? ' overlay-open' : ''}`}
         >
             {/* Full-screen WebGL 3D Gallery Stage */}
-            <main id="skills-gallery" className="skills-gallery" aria-label="Interactive 3D Skills Corridor">
+            <section id="skills-gallery" className="skills-gallery" aria-label="Interactive 3D Skills Corridor">
                 <canvas ref={canvasRef} className="skills-canvas" />
                 <div
                     id="skills-veil"
                     className={`skills-veil${veilGone ? ' gone' : ''}`}
                     aria-hidden="true"
                 />
-            </main>
+            </section>
 
             {/* Gallery HUD Controls (fades out when Spec Sheet or List View opens) */}
             <div
                 className={`skills-gui${activeSkillIdx !== null || listOpen ? ' hidden' : ''}`}
                 aria-hidden={activeSkillIdx !== null || listOpen}
+                inert={activeSkillIdx !== null || listOpen ? '' : undefined}
             >
                 {/* Left Corridor Step Arrows */}
                 <div className="skills-arrows" aria-label="Corridor step navigation">
@@ -1263,7 +1357,7 @@ const Skills = () => {
                 type="button"
                 className="skills-hover-pill"
                 aria-hidden={!focusedSlot}
-                tabIndex={-1}
+                tabIndex={focusedSlot ? 0 : -1}
                 onClick={() => {
                     if (focusedSlot && navRef.current.focusMesh && navRef.current.camera) {
                         const rect = projectMeshScreenRect(
@@ -1285,6 +1379,7 @@ const Skills = () => {
                 id="skills-page"
                 className={`skills-page${activeSkill ? ' open' : ''}${detailsReady ? ' details-ready' : ''}`}
                 aria-hidden={!activeSkill}
+                inert={!activeSkill ? '' : undefined}
                 aria-label={activeSkill ? `${activeSkill.title} capability specification` : 'Skill detail'}
             >
                 {activeSkill && (
@@ -1305,6 +1400,19 @@ const Skills = () => {
                                     type="button"
                                     className="skills-subbar-btn"
                                     onClick={() => {
+                                        if (detailsTimerRef.current) {
+                                            clearTimeout(detailsTimerRef.current);
+                                            detailsTimerRef.current = null;
+                                        }
+                                        flyerRef.current?.getAnimations?.().forEach((a) => {
+                                            try {
+                                                a.cancel();
+                                            } catch {
+                                                // ignore
+                                            }
+                                        });
+                                        if (flyerRef.current) flyerRef.current.style.opacity = '0';
+                                        setDetailsReady(false);
                                         setActiveSkillIdx(null);
                                         setListOpen(true);
                                     }}
@@ -1598,6 +1706,7 @@ const Skills = () => {
                 id="skills-list"
                 className={`skills-list${listOpen && activeSkillIdx === null ? ' open' : ''}`}
                 aria-hidden={!listOpen || activeSkillIdx !== null}
+                inert={!listOpen || activeSkillIdx !== null ? '' : undefined}
                 aria-label="All 9 engineering capabilities"
             >
                 <div className="skills-list-head">
@@ -1672,124 +1781,133 @@ const Skills = () => {
                 </div>
             </section>
 
-            {/* Right Slide-In Stack Shortlist Drawer (aside.skills-drawer) */}
-            {drawerOpen && (
-                <div
-                    className="skills-drawer-scrim"
-                    aria-hidden="true"
-                    onClick={() => setDrawerOpen(false)}
-                />
-            )}
-            <aside
-                className={`skills-drawer${drawerOpen ? ' open' : ''}`}
-                role="dialog"
-                aria-modal="true"
-                aria-hidden={!drawerOpen}
-                aria-label="Your stack blueprint shortlist"
-            >
-                <div className="skills-drawer-head">
-                    <div className="skills-drawer-head-left">
-                        <Layers size={18} strokeWidth={1.8} />
-                        <h3 className="skills-drawer-title">YOUR STACK BRIEF</h3>
-                    </div>
-                    <button
-                        type="button"
-                        className="skills-drawer-close"
-                        aria-label="Close stack brief drawer"
-                        onClick={() => setDrawerOpen(false)}
-                    >
-                        <X size={20} strokeWidth={1.6} />
-                    </button>
-                </div>
-
-                <div className="skills-drawer-body">
-                    {stackItems.length === 0 ? (
-                        <p className="skills-drawer-empty">
-                            YOUR STACK BRIEF IS EMPTY. INSPECT ANY CAPABILITY TO ADD IT.
-                        </p>
-                    ) : (
-                        stackItems.map((item) => (
+            {/* Right Slide-In Stack Shortlist Drawer & Flyer portaled above navbar/drone */}
+            {typeof document !== 'undefined' &&
+                createPortal(
+                    <>
+                        {drawerOpen && (
                             <div
-                                key={item.key}
-                                className={`skills-drawer-item${item.animateIn ? ' visible' : ''}`}
-                            >
-                                <SkillCropPlate
-                                    sheetUrl={sheetUrl}
-                                    skillIndex={item.skillIdx}
-                                    className="skills-drawer-thumb"
-                                />
-                                <div className="skills-drawer-meta">
-                                    <strong>{item.title}</strong>
-                                    <em>
-                                        {item.layer} · {item.frameLabel}
-                                    </em>
-                                    <span>
-                                        {item.tier} · {item.proficiency}%
-                                    </span>
-                                    <div className="skills-drawer-item-actions">
-                                        <div className="skills-drawer-qty">
-                                            <button
-                                                type="button"
-                                                aria-label="Decrease priority"
-                                                onClick={() => handleDrawerQty(item.key, -1)}
-                                            >
-                                                −
-                                            </button>
-                                            <span>{item.qty}</span>
-                                            <button
-                                                type="button"
-                                                aria-label="Increase priority"
-                                                onClick={() => handleDrawerQty(item.key, 1)}
-                                            >
-                                                +
-                                            </button>
-                                        </div>
-                                        <button
-                                            type="button"
-                                            className="skills-drawer-trash"
-                                            aria-label={`Remove ${item.title}`}
-                                            onClick={() => handleDrawerQty(item.key, -99)}
-                                        >
-                                            <Trash2 size={14} />
-                                        </button>
-                                    </div>
+                                className="skills-drawer-scrim"
+                                aria-hidden="true"
+                                onClick={() => setDrawerOpen(false)}
+                            />
+                        )}
+                        <aside
+                            ref={drawerRef}
+                            className={`skills-drawer${drawerOpen ? ' open' : ''}`}
+                            role="dialog"
+                            aria-modal="true"
+                            aria-hidden={!drawerOpen}
+                            inert={!drawerOpen ? '' : undefined}
+                            aria-label="Your stack blueprint shortlist"
+                        >
+                            <div className="skills-drawer-head">
+                                <div className="skills-drawer-head-left">
+                                    <Layers size={18} strokeWidth={1.8} />
+                                    <h3 className="skills-drawer-title">YOUR STACK BRIEF</h3>
                                 </div>
+                                <button
+                                    ref={drawerCloseRef}
+                                    type="button"
+                                    className="skills-drawer-close"
+                                    aria-label="Close stack brief drawer"
+                                    onClick={() => setDrawerOpen(false)}
+                                >
+                                    <X size={20} strokeWidth={1.6} />
+                                </button>
                             </div>
-                        ))
-                    )}
-                </div>
 
-                <div className="skills-drawer-foot">
-                    <div className="skills-drawer-subrow">
-                        <span>Average Coverage ({totalShortlistCount} selected)</span>
-                        <strong>{averageShortlistMastery}% CORE</strong>
-                    </div>
+                            <div className="skills-drawer-body">
+                                {stackItems.length === 0 ? (
+                                    <p className="skills-drawer-empty">
+                                        YOUR STACK BRIEF IS EMPTY. INSPECT ANY CAPABILITY TO ADD IT.
+                                    </p>
+                                ) : (
+                                    stackItems.map((item) => (
+                                        <div
+                                            key={item.key}
+                                            className={`skills-drawer-item${item.animateIn ? ' visible' : ''}`}
+                                        >
+                                            <SkillCropPlate
+                                                sheetUrl={sheetUrl}
+                                                skillIndex={item.skillIdx}
+                                                className="skills-drawer-thumb"
+                                            />
+                                            <div className="skills-drawer-meta">
+                                                <strong>{item.title}</strong>
+                                                <em>
+                                                    {item.layer} · {item.frameLabel}
+                                                </em>
+                                                <span>
+                                                    {item.tier} · {item.verification} · {item.proficiency}%
+                                                </span>
+                                                <div className="skills-drawer-item-actions">
+                                                    <div className="skills-drawer-qty">
+                                                        <button
+                                                            type="button"
+                                                            aria-label="Decrease priority"
+                                                            onClick={() => handleDrawerQty(item.key, -1)}
+                                                        >
+                                                            −
+                                                        </button>
+                                                        <span>{item.qty}</span>
+                                                        <button
+                                                            type="button"
+                                                            aria-label="Increase priority"
+                                                            onClick={() => handleDrawerQty(item.key, 1)}
+                                                        >
+                                                            +
+                                                        </button>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        className="skills-drawer-trash"
+                                                        aria-label={`Remove ${item.title}`}
+                                                        onClick={() => handleDrawerQty(item.key, -99)}
+                                                    >
+                                                        <Trash2 size={14} />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
 
-                    <button
-                        type="button"
-                        className="skills-drawer-copy-btn"
-                        disabled={stackItems.length === 0}
-                        onClick={handleCopyBrief}
-                    >
-                        {briefCopied ? <Check size={14} /> : <Copy size={14} />}
-                        <span>{briefCopied ? 'COPIED BRIEF TO CLIPBOARD' : 'COPY STACK BRIEF'}</span>
-                    </button>
+                            <div className="skills-drawer-foot">
+                                <div className="skills-drawer-subrow">
+                                    <span>Average Coverage ({totalShortlistCount} selected)</span>
+                                    <strong>{averageShortlistMastery}% CORE</strong>
+                                </div>
 
-                    <button
-                        type="button"
-                        className="skills-drawer-checkout"
-                        onClick={() => {
-                            setDrawerOpen(false);
-                            navigate('/contact');
-                        }}
-                    >
-                        DISCUSS PROJECT →
-                    </button>
-                </div>
-            </aside>
+                                <button
+                                    type="button"
+                                    className="skills-drawer-copy-btn"
+                                    disabled={stackItems.length === 0}
+                                    onClick={handleCopyBrief}
+                                >
+                                    {briefCopied ? <Check size={14} /> : <Copy size={14} />}
+                                    <span>{briefCopied ? 'COPIED BRIEF TO CLIPBOARD' : 'COPY STACK BRIEF'}</span>
+                                </button>
 
-            {/* Shared GPU FLIP Flyer Layer */}
-            <div ref={flyerRef} className="skills-flyer" aria-hidden="true" />
+                                <button
+                                    type="button"
+                                    className="skills-drawer-checkout"
+                                    onClick={() => {
+                                        setDrawerOpen(false);
+                                        navigate('/contact');
+                                    }}
+                                >
+                                    DISCUSS PROJECT →
+                                </button>
+                            </div>
+                        </aside>
+
+                        {/* Shared GPU FLIP Flyer Layer */}
+                        <div ref={flyerRef} className="skills-flyer" aria-hidden="true" />
+                    </>,
+                    document.body
+                )}
         </div>
     );
 };

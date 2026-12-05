@@ -1,17 +1,17 @@
 import React, { useRef } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
-import { Link } from 'react-router-dom';
-import { ShieldCheck, Lock, Eye, Cookie, FileText, ArrowLeft, Mail, CheckCircle, Database } from 'lucide-react';
+import { motion as Motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { ShieldCheck, Lock, Eye, Cookie, Mail, CheckCircle, Database } from 'lucide-react';
 import { portfolioData } from '../data/portfolioData';
 
 const PrivacyPolicy = () => {
     const containerRef = useRef(null);
+    const reduced = useReducedMotion();
     const { scrollYProgress } = useScroll({
         target: containerRef,
         offset: ['start start', 'end start']
     });
 
-    const headerY = useTransform(scrollYProgress, [0, 1], [0, 60]);
+    const headerY = useTransform(scrollYProgress, [0, 1], [0, reduced ? 0 : 60]);
     const { contact } = portfolioData;
 
     const sections = [
@@ -23,12 +23,12 @@ const PrivacyPolicy = () => {
         {
             icon: Eye,
             title: "2. Information Collected",
-            content: "This website is a static showcase and does not require account creation, logins, or tracking of sensitive Personally Identifiable Information (PII). When you interact with the site, only the following minimal data may be processed:\n• Contact Inquiries: If you send an email directly to me via provided links, your email address, name, and message contents are received solely to respond to your inquiry.\n• Aggregated Privacy-First Analytics: I utilize Vercel Analytics to monitor general performance, page views, and visitor geographic regions. Vercel Analytics does not track unique IP addresses across sites, does not use persistent cross-site tracking cookies, and does not sell or share your data."
+            content: "This website is a static showcase and does not require account creation, logins, or tracking of sensitive Personally Identifiable Information (PII). When you interact with the site, only the following minimal data may be processed:\n• Contact Inquiries: If you send an email or contact transmission directly to me, your name, email address, and message contents are received solely to respond to your inquiry.\n• Privacy-First & Consented Telemetry: I utilize privacy-preserving Vercel Analytics for anonymous aggregate performance and page-view counts. Google Analytics (GA4) only loads if you explicitly click Accept on the privacy banner."
         },
         {
             icon: Cookie,
             title: "3. Cookies & Local Storage",
-            content: "This website minimizes cookie usage. Local Storage is used solely on your device to remember user UI preferences (such as dismissing the Cookie/Privacy notification banner or Command Palette state). These entries are stored locally on your device and are never transmitted to third parties."
+            content: "This website minimizes cookie usage. Google Analytics cookies are disabled unless explicitly accepted. Local Storage is used solely on your device to remember your Privacy & Analytics consent preference so the banner does not repeatedly prompt you."
         },
         {
             icon: Lock,
@@ -49,17 +49,17 @@ const PrivacyPolicy = () => {
 
     return (
         <div className="editorial-page-container" ref={containerRef}>
-            <motion.div
+            <Motion.div
                 style={{
                     textAlign: 'center',
                     marginBottom: '4rem',
                     position: 'relative'
                 }}
             >
-                <motion.div style={{ y: headerY }}>
-                    <div className="editorial-eyebrow-container" style={{ justifyContent: 'center', marginBottom: '0.8rem' }}>
+                <Motion.div style={{ y: headerY }}>
+                    <div className="editorial-eyebrow-container is-centered" style={{ marginBottom: '0.8rem' }}>
                         <span className="editorial-eyebrow-text">
-                            LEGAL & DATA COMPLIANCE.
+                            LEGAL &amp; DATA COMPLIANCE.
                         </span>
                         <div className="editorial-eyebrow-rule" />
                     </div>
@@ -70,12 +70,12 @@ const PrivacyPolicy = () => {
                     <p style={{ maxWidth: '600px', margin: '0 auto', fontSize: '0.95rem', color: 'var(--text-muted)', lineHeight: 1.7 }}>
                         Last Updated: 2026. Transparent, privacy-by-design standards for this portfolio.
                     </p>
-                </motion.div>
-            </motion.div>
+                </Motion.div>
+            </Motion.div>
 
             <div style={{ maxWidth: '850px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
                 {sections.map((section, idx) => (
-                    <motion.div
+                    <Motion.div
                         key={idx}
                         initial={{ opacity: 0, y: 25 }}
                         whileInView={{ opacity: 1, y: 0 }}
@@ -102,10 +102,10 @@ const PrivacyPolicy = () => {
                         <p style={{ margin: 0, fontSize: '0.92rem', lineHeight: 1.8, whiteSpace: 'pre-line', color: 'var(--text-muted)' }}>
                             {section.content}
                         </p>
-                    </motion.div>
+                    </Motion.div>
                 ))}
 
-                <motion.div
+                <Motion.div
                     initial={{ opacity: 0, y: 25 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
@@ -132,7 +132,7 @@ const PrivacyPolicy = () => {
                     >
                         <Mail size={16} /> {contact.email}
                     </a>
-                </motion.div>
+                </Motion.div>
             </div>
         </div>
     );

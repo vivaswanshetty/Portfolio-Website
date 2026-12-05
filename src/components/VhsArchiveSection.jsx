@@ -113,6 +113,10 @@ const VhsArchiveSection = () => {
     const timelineRef = useRef(null);
     const cursorRef = useRef(null);
     const detailRef = useRef(null);
+    const detailCloseBtnRef = useRef(null);
+    const prevDetailFocusRef = useRef(null);
+    const shelfViewportRef = useRef(null);
+    const timelineDraggingRef = useRef(false);
     const detailTextRefs = useRef([]);
     const inkCircleRefs = useRef([]);
 
@@ -138,6 +142,7 @@ const VhsArchiveSection = () => {
         lifts: new Float32Array(ARCHIVE_TOTAL_TAPES),
         hoveredTape: -1,
         dragging: false,
+        dragPointerId: null,
         dragStartX: 0,
         dragStartY: 0,
         dragStartT: INITIAL_SCROLL_SLOT,
@@ -267,6 +272,7 @@ const VhsArchiveSection = () => {
     const openDetailSheet = useCallback(() => {
         const sim = simRef.current;
         if (sim.detailOpen || sim.detailOpeningBusy) return;
+        prevDetailFocusRef.current = document.activeElement;
         sim.T = Math.round(sim.T);
         sim.s = sim.T;
         const activeIdx = ((Math.round(sim.s) % ARCHIVE_ITEM_COUNT) + ARCHIVE_ITEM_COUNT) % ARCHIVE_ITEM_COUNT;
@@ -278,6 +284,10 @@ const VhsArchiveSection = () => {
 
         requestAnimationFrame(() => {
             requestAnimationFrame(() => {
+                if (!sim.detailOpen) {
+                    sim.detailOpeningBusy = false;
+                    return;
+                }
                 const sheetEl = detailRef.current;
                 if (!sheetEl) {
                     sim.detailOpeningBusy = false;
@@ -381,12 +391,12 @@ const VhsArchiveSection = () => {
         sim.T = Math.round(sim.T + delta);
     }, []);
 
-    const handleTimelineClick = useCallback((e) => {
+    const scrubTimelineFromClientX = useCallback((clientX) => {
         const sim = simRef.current;
         if (sim.detailOpen || !timelineRef.current) return;
         const rect = timelineRef.current.getBoundingClientRect();
         if (rect.width <= 0) return;
-        const frac = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+        const frac = clamp((clientX - rect.left) / rect.width, 0, 1);
         const clickedYear = TIMELINE_MIN_YEAR + frac * TIMELINE_SPAN;
 
         let bestIdx = 0;
@@ -400,6 +410,57 @@ const VhsArchiveSection = () => {
         });
         sim.T = resolveShortestTapeTarget(sim.T, bestIdx);
     }, []);
+
+    const handleTimelinePointerDown = useCallback(
+        (e) => {
+            if (e.button !== 0 && e.pointerType === 'mouse') return;
+            timelineDraggingRef.current = true;
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+            scrubTimelineFromClientX(e.clientX);
+        },
+        [scrubTimelineFromClientX]
+    );
+
+    const handleTimelinePointerMove = useCallback(
+        (e) => {
+            if (!timelineDraggingRef.current) return;
+            scrubTimelineFromClientX(e.clientX);
+        },
+        [scrubTimelineFromClientX]
+    );
+
+    const handleTimelinePointerUp = useCallback((e) => {
+        if (!timelineDraggingRef.current) return;
+        timelineDraggingRef.current = false;
+        e.currentTarget.releasePointerCapture?.(e.pointerId);
+    }, []);
+
+    const handleTimelineKeyDown = useCallback(
+        (e) => {
+            const sim = simRef.current;
+            if (sim.detailOpen) return;
+            if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                e.stopPropagation();
+                stepShelf(1);
+            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+                e.preventDefault();
+                e.stopPropagation();
+                stepShelf(-1);
+            } else if (e.key === 'Home') {
+                e.preventDefault();
+                sim.T = resolveShortestTapeTarget(sim.T, 0);
+            } else if (e.key === 'End') {
+                e.preventDefault();
+                sim.T = resolveShortestTapeTarget(sim.T, ARCHIVE_ITEM_COUNT - 1);
+            } else if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                e.stopPropagation();
+                openDetailSheet();
+            }
+        },
+        [openDetailSheet, stepShelf]
+    );
 
     // Measure stage dimensions & probe tape height H on mount / resize
     useEffect(() => {
@@ -466,18 +527,39 @@ const VhsArchiveSection = () => {
         return () => io.disconnect();
     }, []);
 
-    // Keyboard controls (Left/Right arrows, Enter, Escape)
+    // Keyboard controls (Left/Right arrows, Enter, Escape, Detail Sheet Tab trap)
     useEffect(() => {
         const onKeyDown = (e) => {
             const sim = simRef.current;
-            if (e.key === 'Escape' && sim.detailOpen) {
-                e.preventDefault();
-                closeDetailSheet();
+            if (sim.detailOpen) {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeDetailSheet();
+                    return;
+                }
+                if (e.key === 'Tab' && detailRef.current) {
+                    const focusables = Array.from(
+                        detailRef.current.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
+                    );
+                    if (focusables.length === 0) return;
+                    const first = focusables[0];
+                    const last = focusables[focusables.length - 1];
+                    if (e.shiftKey) {
+                        if (document.activeElement === first || !detailRef.current.contains(document.activeElement)) {
+                            e.preventDefault();
+                            last.focus();
+                        }
+                    } else if (document.activeElement === last || !detailRef.current.contains(document.activeElement)) {
+                        e.preventDefault();
+                        first.focus();
+                    }
+                }
                 return;
             }
-            if (!sim.inView || sim.detailOpen) return;
-            const tag = e.target?.tagName;
-            if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+            if (!sim.inView) return;
+            const target = e.target;
+            const tag = target?.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
             if (e.key === 'ArrowRight') {
                 e.preventDefault();
@@ -485,7 +567,11 @@ const VhsArchiveSection = () => {
             } else if (e.key === 'ArrowLeft') {
                 e.preventDefault();
                 stepShelf(-1);
-            } else if (e.key === 'Enter' && (sim.pointerInside || document.activeElement === sectionRef.current)) {
+            } else if (
+                e.key === 'Enter' &&
+                !target?.closest?.('a, button, [role="slider"]') &&
+                (sim.pointerInside || document.activeElement === sectionRef.current)
+            ) {
                 e.preventDefault();
                 openDetailSheet();
             }
@@ -494,11 +580,32 @@ const VhsArchiveSection = () => {
         return () => window.removeEventListener('keydown', onKeyDown);
     }, [closeDetailSheet, openDetailSheet, stepShelf]);
 
-    // Lock root viewport scroll (both <html> and <body>) cleanly while full-screen Detail Sheet is open
+    // Lock root viewport scroll cleanly + notify CyberDrone + focus/restore around Detail Sheet
     useEffect(() => {
         if (!detailOpen) return undefined;
-        return lockViewportScroll();
+        document.body.classList.add('vhs-detail-open');
+        const unlock = lockViewportScroll();
+        const focusTimer = setTimeout(() => {
+            detailCloseBtnRef.current?.focus();
+        }, 40);
+        return () => {
+            clearTimeout(focusTimer);
+            document.body.classList.remove('vhs-detail-open');
+            unlock();
+            prevDetailFocusRef.current?.focus?.();
+        };
     }, [detailOpen]);
+
+    // Clean up wheel snap debounce timer on unmount
+    useEffect(() => {
+        const sim = simRef.current;
+        return () => {
+            if (sim.wheelSnapTimer) {
+                clearTimeout(sim.wheelSnapTimer);
+                sim.wheelSnapTimer = null;
+            }
+        };
+    }, []);
 
     // Scoped pointer + custom cursor tracking across section and portal detail sheet
     useEffect(() => {
@@ -514,7 +621,10 @@ const VhsArchiveSection = () => {
             }
 
             const target = e.target;
-            if (!sim.detailOpen && target?.closest?.('.navbar-main, .cyberdrone-root')) {
+            if (
+                !sim.detailOpen &&
+                target?.closest?.('.navbar-main, .cyber-drone-hit, .cyber-drone-menu, .editorial-cookie-banner, .mobile-menu')
+            ) {
                 sim.pointerInside = false;
                 sim.cursorState = '';
                 return;
@@ -557,10 +667,16 @@ const VhsArchiveSection = () => {
         const onPointerMove = (e) => {
             const sim = simRef.current;
             if (!sim.dragging) return;
+            if (sim.dragPointerId != null && e.pointerId !== sim.dragPointerId) return;
             const dx = e.clientX - sim.dragStartX;
             const dy = e.clientY - sim.dragStartY;
             if (!sim.didDrag && Math.abs(dx) > 5 && Math.abs(dx) > Math.abs(dy)) {
                 sim.didDrag = true;
+                try {
+                    shelfViewportRef.current?.setPointerCapture?.(e.pointerId);
+                } catch {
+                    // ignore capture failure on synthetic events
+                }
             }
             if (sim.didDrag) {
                 const pitch = sim.dims.ws + sim.dims.gap;
@@ -568,10 +684,19 @@ const VhsArchiveSection = () => {
             }
         };
 
-        const onPointerUp = () => {
+        const onPointerUp = (e) => {
             const sim = simRef.current;
             if (!sim.dragging) return;
+            if (sim.dragPointerId != null && e.pointerId != null && e.pointerId !== sim.dragPointerId) return;
+            try {
+                if (e.pointerId != null) {
+                    shelfViewportRef.current?.releasePointerCapture?.(e.pointerId);
+                }
+            } catch {
+                // ignore
+            }
             sim.dragging = false;
+            sim.dragPointerId = null;
             if (sim.didDrag) {
                 sim.T = Math.round(sim.T);
             }
@@ -638,7 +763,9 @@ const VhsArchiveSection = () => {
                 // 3. Cover pointer tilt targets & fresh bounds check across window scroll
                 const secRect = sectionRef.current?.getBoundingClientRect();
                 if (!sim.detailOpen && secRect && sim.cursorInit) {
-                    const overGlobalUi = document.elementFromPoint(sim.mx, sim.my)?.closest?.('.navbar-main, .cyberdrone-root');
+                    const overGlobalUi = document
+                        .elementFromPoint(sim.mx, sim.my)
+                        ?.closest?.('.navbar-main, .cyber-drone-hit, .cyber-drone-menu, .editorial-cookie-banner, .mobile-menu');
                     sim.pointerInside =
                         !overGlobalUi &&
                         sim.mx >= secRect.left &&
@@ -799,6 +926,7 @@ const VhsArchiveSection = () => {
         const sim = simRef.current;
         if (sim.detailOpen) return;
         sim.dragging = true;
+        sim.dragPointerId = e.pointerId ?? null;
         sim.didDrag = false;
         sim.dragStartX = e.clientX;
         sim.dragStartY = e.clientY;
@@ -889,6 +1017,7 @@ const VhsArchiveSection = () => {
 
             {/* 3D Perspective Shelf */}
             <div
+                ref={shelfViewportRef}
                 className="vhs-shelf"
                 onPointerDown={handleShelfPointerDown}
                 role="region"
@@ -1005,7 +1134,11 @@ const VhsArchiveSection = () => {
                 ref={timelineRef}
                 className="vhs-timeline"
                 data-vhs-timeline="true"
-                onClick={handleTimelineClick}
+                onPointerDown={handleTimelinePointerDown}
+                onPointerMove={handleTimelinePointerMove}
+                onPointerUp={handleTimelinePointerUp}
+                onPointerCancel={handleTimelinePointerUp}
+                onKeyDown={handleTimelineKeyDown}
                 role="slider"
                 aria-label="Release year scrubber from 2022 to 2026"
                 aria-valuemin={TIMELINE_MIN_YEAR}
@@ -1066,6 +1199,7 @@ const VhsArchiveSection = () => {
                                 />
 
                                 <button
+                                    ref={detailCloseBtnRef}
                                     type="button"
                                     className="vhs-box vhs-detail-close"
                                     onClick={() => closeDetailSheet()}
@@ -1176,7 +1310,14 @@ const VhsArchiveSection = () => {
                                             aria-label={`${detailItem.title} VHS collector cover`}
                                         >
                                             <defs>
-                                                <filter id={inkFilterId} x="-30%" y="-30%" width="160%" height="160%">
+                                                <filter
+                                                    id={inkFilterId}
+                                                    filterUnits="userSpaceOnUse"
+                                                    x="-200"
+                                                    y="-200"
+                                                    width="874"
+                                                    height="1300"
+                                                >
                                                     <feTurbulence
                                                         type="fractalNoise"
                                                         baseFrequency="0.011"

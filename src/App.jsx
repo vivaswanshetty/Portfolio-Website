@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useEffect } from 'react';
 import './App.css';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
-import { AnimatePresence, motion as Motion } from 'framer-motion';
+import { AnimatePresence, MotionConfig, motion as Motion } from 'framer-motion';
 import Navbar from './components/Navbar';
 import Home from './components/Hero'; // Kept eager for instantaneous first paint
 import About from './components/About'; // Eager so /about portal renders instantaneously without suspense flicker
@@ -162,6 +162,7 @@ const AnimatedRoutes = () => {
     const isProjectsSphere = location.pathname === '/projects';
     const isSpatialScene =
         isProjectsSphere ||
+        location.pathname === '/' ||
         location.pathname === '/about' ||
         location.pathname === '/skills' ||
         location.pathname === '/resume' ||
@@ -196,7 +197,7 @@ const AnimatedRoutes = () => {
             <Suspense fallback={<RouteLoader pathname={location.pathname} />}>
                 <Motion.div
                     key={location.pathname}
-                    initial={skipInitialHomeMotion ? false : "initial"}
+                    initial={skipInitialHomeMotion ? false : 'initial'}
                     animate="enter"
                     exit="exit"
                     variants={pageVariants}
@@ -208,6 +209,15 @@ const AnimatedRoutes = () => {
     );
 };
 
+const ROUTE_TITLES = {
+    '/': 'Vivaswan Shetty | Full-Stack Developer & Tech Leader',
+    '/about': 'About | Vivaswan Shetty — Engineering Story',
+    '/projects': 'Projects | Vivaswan Shetty — Production Systems',
+    '/testimonials': 'Endorsements | Vivaswan Shetty',
+    '/privacy': 'Privacy Policy | Vivaswan Shetty',
+    '/terms': 'Terms of Service | Vivaswan Shetty',
+};
+
 const AppLayout = () => {
     const location = useLocation();
     const isProjectsSphere = location.pathname === '/projects';
@@ -216,6 +226,26 @@ const AppLayout = () => {
     const isAboutValley = location.pathname === '/about';
     const hideChromeExtras = isProjectsSphere || isSkillsGallery || isCinemaContact;
     const hideStarfield = isAboutValley || isSkillsGallery || isCinemaContact;
+
+    useEffect(() => {
+        const cleanPath = location.pathname === '/' ? '' : location.pathname;
+        const canonicalHref = `https://vivaswanshetty.com${cleanPath}`;
+        const canonicalEl = document.querySelector('link[rel="canonical"]');
+        if (canonicalEl) canonicalEl.setAttribute('href', canonicalHref);
+        const ogUrlEl = document.querySelector('meta[property="og:url"]');
+        if (ogUrlEl) ogUrlEl.setAttribute('content', canonicalHref);
+
+        if (ROUTE_TITLES[location.pathname]) {
+            document.title = ROUTE_TITLES[location.pathname];
+        } else if (
+            !location.pathname.startsWith('/projects/') &&
+            location.pathname !== '/skills' &&
+            location.pathname !== '/resume' &&
+            location.pathname !== '/contact'
+        ) {
+            document.title = '404 Not Found | Vivaswan Shetty';
+        }
+    }, [location.pathname]);
 
     return (
         <>
@@ -235,7 +265,7 @@ const AppLayout = () => {
                     <CyberDrone />
                 </Suspense>
                 <main id="main-content" tabIndex="-1" style={{ position: 'relative', zIndex: 1, flex: 1, display: 'flex', flexDirection: 'column', outline: 'none' }}>
-                    <ErrorBoundary>
+                    <ErrorBoundary resetKey={location.pathname}>
                         <AnimatedRoutes />
                     </ErrorBoundary>
                 </main>
@@ -247,15 +277,17 @@ const AppLayout = () => {
 
 function App() {
     return (
-        <GlobalAudioProvider>
-            <ToastProvider>
-                <IntroProvider>
-                    <Router>
-                        <AppLayout />
-                    </Router>
-                </IntroProvider>
-            </ToastProvider>
-        </GlobalAudioProvider>
+        <MotionConfig reducedMotion="user">
+            <GlobalAudioProvider>
+                <ToastProvider>
+                    <IntroProvider>
+                        <Router>
+                            <AppLayout />
+                        </Router>
+                    </IntroProvider>
+                </ToastProvider>
+            </GlobalAudioProvider>
+        </MotionConfig>
     );
 }
 

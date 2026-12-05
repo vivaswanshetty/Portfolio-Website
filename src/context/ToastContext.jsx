@@ -1,21 +1,39 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
-
-const ToastContext = createContext(null);
+import React, { useState, useCallback, useRef, useEffect } from 'react';
+import { ToastContext } from './useToast';
 
 export const ToastProvider = ({ children }) => {
     const [toasts, setToasts] = useState([]);
-
-    const showToast = useCallback((message, type = 'success', duration = 3000) => {
-        const id = Date.now() + Math.random().toString(36).substring(2, 9);
-        setToasts((prev) => [...prev, { id, message, type }]);
-
-        setTimeout(() => {
-            setToasts((prev) => prev.filter((t) => t.id !== id));
-        }, duration);
-    }, []);
+    const timersRef = useRef(new Map());
 
     const removeToast = useCallback((id) => {
+        const timer = timersRef.current.get(id);
+        if (timer) {
+            clearTimeout(timer);
+            timersRef.current.delete(id);
+        }
         setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, []);
+
+    const showToast = useCallback(
+        (message, type = 'success', duration = 3000) => {
+            const id = Date.now() + Math.random().toString(36).substring(2, 9);
+            setToasts((prev) => [...prev, { id, message, type }]);
+
+            const timer = setTimeout(() => {
+                timersRef.current.delete(id);
+                setToasts((prev) => prev.filter((t) => t.id !== id));
+            }, duration);
+            timersRef.current.set(id, timer);
+        },
+        []
+    );
+
+    useEffect(() => {
+        const timers = timersRef.current;
+        return () => {
+            timers.forEach((timer) => clearTimeout(timer));
+            timers.clear();
+        };
     }, []);
 
     return (
@@ -23,12 +41,4 @@ export const ToastProvider = ({ children }) => {
             {children}
         </ToastContext.Provider>
     );
-};
-
-export const useToast = () => {
-    const context = useContext(ToastContext);
-    if (!context) {
-        throw new Error('useToast must be used within a ToastProvider');
-    }
-    return context;
 };

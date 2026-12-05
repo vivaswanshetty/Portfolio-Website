@@ -197,7 +197,9 @@ export function computeStageLayout(W, H, navBottom = 76) {
 
         const minCenterForNav = navBottom + 44 * s + (g.h * sEnd) / 2;
         const maxCenterAboveCards = gridTop - 8 * s - (STEPS_BOTTOM_Y - GLASS_CY) * sc * sEnd;
-        gyEnd = Math.max(minCenterForNav, Math.min(g.y, maxCenterAboveCards));
+        gyEnd = maxCenterAboveCards < minCenterForNav
+            ? (minCenterForNav + maxCenterAboveCards) * 0.5
+            : clamp(g.y, minCenterForNav, maxCenterAboveCards);
     } else {
         const topBound = Math.max(navBottom + 14 * s, 88);
         const bottomBound = safeH - 58 * s; // leaves clear bottom guide HUD lane

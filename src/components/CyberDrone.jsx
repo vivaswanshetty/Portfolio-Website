@@ -449,6 +449,7 @@ const CyberDrone = () => {
 
     const canvasRef = useRef(null);
     const hitBtnRef = useRef(null);
+    const menuCloseRef = useRef(null);
     const pathnameRef = useRef(location.pathname);
     const hoveredRef = useRef(false);
     const suppressedRef = useRef(false);
@@ -481,13 +482,16 @@ const CyberDrone = () => {
             const b = document.body.classList;
             const hasOverlay =
                 b.contains('lit') ||
+                b.contains('gridview') ||
                 b.contains('skills-overlay-open') ||
                 b.contains('projects-splash') ||
                 b.contains('projects-intro') ||
                 b.contains('about-valley-locked') ||
                 b.contains('valley-loading') ||
-                Boolean(document.querySelector('.lightbox-overlay')) ||
-                Boolean(document.querySelector('#mobile-navigation-menu'));
+                b.contains('mobile-menu-open') ||
+                b.contains('contact-modal-open') ||
+                b.contains('vhs-detail-open') ||
+                Boolean(document.querySelector('.lightbox-overlay, .contact-modal-backdrop, .vhs-detail, #mobile-navigation-menu'));
             setDomSuppressed(hasOverlay);
         };
 
@@ -506,11 +510,17 @@ const CyberDrone = () => {
         };
     }, []);
 
-    // Close popover on Escape or outside click
+    // Close popover on Escape or outside click; focus menu controls on open
     useEffect(() => {
         if (!menuOpen) return;
+        const focusTimer = setTimeout(() => {
+            menuCloseRef.current?.focus();
+        }, 20);
         const onKey = (e) => {
-            if (e.key === 'Escape') setMenuOpen(false);
+            if (e.key === 'Escape') {
+                setMenuOpen(false);
+                hitBtnRef.current?.focus();
+            }
         };
         const onDown = (e) => {
             if (
@@ -523,6 +533,7 @@ const CyberDrone = () => {
         window.addEventListener('keydown', onKey);
         window.addEventListener('pointerdown', onDown);
         return () => {
+            clearTimeout(focusTimer);
             window.removeEventListener('keydown', onKey);
             window.removeEventListener('pointerdown', onDown);
         };
@@ -656,18 +667,35 @@ const CyberDrone = () => {
             camera.updateProjectionMatrix();
         };
 
+        let contextLost = false;
+        const onContextLost = (e) => {
+            e.preventDefault();
+            contextLost = true;
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+            }
+        };
+
         window.addEventListener('pointermove', onPointerMove, { passive: true });
         window.addEventListener('resize', onResize, { passive: true });
+        canvas.addEventListener('webglcontextlost', onContextLost, false);
 
         const mqReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
         let rafId = null;
         let markedReady = false;
 
         const tick = () => {
+            if (contextLost) return;
             timer.update();
             const dt = Math.max(0.001, Math.min(timer.getDelta(), 0.05));
             const t = timer.getElapsed();
             const reduced = Boolean(mqReduced?.matches);
+
+            if (markedReady && (document.hidden || suppressedRef.current)) {
+                rafId = requestAnimationFrame(tick);
+                return;
+            }
 
             const vw = window.innerWidth || 1440;
             const vh = window.innerHeight || 900;
@@ -845,6 +873,7 @@ const CyberDrone = () => {
             if (rafId) cancelAnimationFrame(rafId);
             window.removeEventListener('pointermove', onPointerMove);
             window.removeEventListener('resize', onResize);
+            canvas.removeEventListener('webglcontextlost', onContextLost);
             drone.dispose();
             rotorBlurTex?.dispose();
             envRT.dispose();
@@ -860,13 +889,15 @@ const CyberDrone = () => {
         }
         const vw = window.innerWidth || 1440;
         const vh = window.innerHeight || 900;
+        const navRect = document.querySelector('.navbar-main')?.getBoundingClientRect();
+        const minTop = Math.max(16, (navRect ? navRect.bottom : 74) + 10);
         const { x, y } = screenPosRef.current;
         const flipX = x > vw * 0.55;
         const flipY = y > vh * 0.55;
 
         setMenuPos({
             left: clamp(flipX ? x - 235 : x + 38, 14, Math.max(14, vw - 229)),
-            top: clamp(flipY ? y - 270 : y - 24, 16, Math.max(16, vh - 295)),
+            top: clamp(flipY ? y - 270 : y - 24, minTop, Math.max(minTop, vh - 295)),
             flipX,
             flipY,
         });
@@ -884,6 +915,9 @@ const CyberDrone = () => {
             <button
                 ref={hitBtnRef}
                 type="button"
+                disabled={isSuppressed}
+                tabIndex={isSuppressed ? -1 : 0}
+                aria-hidden={isSuppressed || undefined}
                 onClick={handleToggleMenu}
                 onMouseEnter={() => {
                     hoveredRef.current = true;
@@ -911,8 +945,12 @@ const CyberDrone = () => {
                     <div className="cyber-drone-menu-hdr">
                         <span>NAVIGATOR DRONE</span>
                         <button
+                            ref={menuCloseRef}
                             type="button"
-                            onClick={() => setMenuOpen(false)}
+                            onClick={() => {
+                                setMenuOpen(false);
+                                hitBtnRef.current?.focus();
+                            }}
                             aria-label="Close quick navigator"
                             style={{ display: 'flex', alignItems: 'center', color: '#94a3b8' }}
                         >
