@@ -52,8 +52,8 @@ const TRAJECTORY_STEPS = [
     {
         period: '2025 — PRESENT',
         title: 'Building Production Software Ecosystems',
-        detail: 'Architected MedFind, RV Tours & Travels, CONQUER ONE, and the ElevateX Web & Mobile developer network from zero to production.',
-        highlight: '6 FLAGSHIP SYSTEMS',
+        detail: 'Architected Spotter Weather-Aware Truck Routing, MedFind, RV Tours & Travels, CONQUER ONE, and the ElevateX Web & Mobile developer network from zero to production.',
+        highlight: '7 FLAGSHIP SYSTEMS',
     },
 ];
 

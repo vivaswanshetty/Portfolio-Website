@@ -56,6 +56,7 @@ export const SKILLS_GALLERY_ITEMS = [
         scaleTiers: ['Shared Types', 'Strict Mode', 'API Validation', 'Zero-Any Core'],
         verificationModes: ['Static Type Checked', 'Assertion Verified'],
         relatedProjects: [
+            { label: 'Spotter Truck Routing', slug: 'spotter-routing' },
             { label: 'MedFind Pharmacy Radar', slug: 'medfind' },
             { label: 'RV Tours & Travels', slug: 'rv-tours-and-travels' },
             { label: 'ElevateX Mobile', slug: 'elevatex-mobile' },
@@ -274,6 +275,7 @@ export const SKILLS_GALLERY_ITEMS = [
         scaleTiers: ['Data Structures', 'Memory Safety', 'Linux Systems', 'Automated Checks'],
         verificationModes: ['RHCA Certified', '8.67 CGPA · BMSCE'],
         relatedProjects: [
+            { label: 'Spotter Freight Engine', slug: 'spotter-routing' },
             { label: 'MedFind Decay Algorithm', slug: 'medfind' },
             { label: 'Developer Portfolio Engine', slug: 'portfolio' },
         ],
@@ -284,7 +286,7 @@ export const SKILLS_GALLERY_ITEMS = [
             },
             {
                 title: 'Algorithmic & Verification Habits',
-                body: 'Maintains standalone Node verification scripts (verify-hero-metrics, verify-project-sphere, verify-night-valley, verify-skills-gallery) asserting geometric and mathematical invariants.',
+                body: 'Builds deterministic backend risk evaluators (Spotter 5-tier lexicographical Django REST recommender backed by 44 automated tests) alongside standalone Node math assertions (verify-project-sphere, verify-night-valley, verify-skills-gallery).',
             },
             {
                 title: 'Systems Mindset',
@@ -310,6 +312,7 @@ export const SKILLS_GALLERY_ITEMS = [
         scaleTiers: ['Design Tokens', 'Edge Hosting', 'Media CDN', 'API Testing'],
         verificationModes: ['Google UX Certified', '100 Lighthouse'],
         relatedProjects: [
+            { label: 'Spotter Routing', slug: 'spotter-routing' },
             { label: 'RV Tours & Travels', slug: 'rv-tours-and-travels' },
             { label: 'Developer Portfolio', slug: 'portfolio' },
             { label: 'ElevateX Web', slug: 'elevatex-web' },
@@ -317,11 +320,11 @@ export const SKILLS_GALLERY_ITEMS = [
         accordions: [
             {
                 title: 'Design System & UX Credentials',
-                body: 'Google UX Design Professional Certificate (2024) + Responsive Web Design Certification (2025). Authored the macOS liquid glass header and vintage manifest aesthetic on RV Tours.',
+                body: 'Google UX Design Professional Certificate (2024) + Responsive Web Design Certification (2025). Authored the macOS liquid glass header and vintage manifest aesthetic on RV Tours and Spotter dark-matter telemetry consoles.',
             },
             {
                 title: 'Toolchain Mastery',
-                body: 'Daily workflow across VS Code, Android Studio, Expo EAS, Bun & npm, Git & GitHub, Figma, Vercel, Railway, MongoDB Atlas, Postman, and Notion.',
+                body: 'Daily workflow across VS Code, Android Studio, Expo EAS, Bun & npm, Git & GitHub, Figma, Vercel, Render Blueprints, Railway, MongoDB Atlas, Postman, and Notion.',
             },
             {
                 title: 'SEO, Accessibility & Telemetry',

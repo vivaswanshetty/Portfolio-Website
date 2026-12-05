@@ -8,6 +8,7 @@ import conqueroneImg from '../assets/conquerone.webp';
 import portfolioCoverImg from '../assets/portfolio-cover.webp';
 import medfindImg from '../assets/medfind.webp';
 import rvToursImg from '../assets/rv-tours.webp';
+import spotterRoutingImg from '../assets/spotter-routing.webp';
 import {
     COVER_CELL_BOXES,
     COVERS_SHEET_H,
@@ -19,6 +20,7 @@ import {
 } from './vhsArchiveMath';
 
 const SHOT_SOURCES = {
+    'spotter-routing': spotterRoutingImg,
     medfind: medfindImg,
     'rv-tours': rvToursImg,
     'elevatex-web': elevatexImg,

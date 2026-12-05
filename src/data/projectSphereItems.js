@@ -49,6 +49,12 @@ const makeScreenItem = (slug, screenIdx, placeOverride, tall = false) => {
  */
 export const PROJECTS_SPHERE_ITEMS = [
     makeProjectCoverItem(
+        'spotter-routing',
+        'Spotter — Weather-Aware Truck Routing',
+        'Spatial Logistics · React 18, Django 5 & MapLibre GL',
+        'Enterprise freight safety engine combining guaranteed 3-corridor OSRM synthesis, Class 8 load-weight wind overrides, and 60 FPS hexagonal IDW storm radar heatmaps.'
+    ),
+    makeProjectCoverItem(
         'medfind',
         'MedFind — Emergency Medicine Radar',
         'Mobile Systems · React Native 0.88 & OpenStreetMap',
@@ -85,6 +91,8 @@ export const PROJECTS_SPHERE_ITEMS = [
         'Multi-layered spatial web showcase engineered around zero-jank compositor animations, dynamic perspective rigs, and high-contrast editorial typography.'
     ),
     // Landscape UI Architecture Captures
+    makeScreenItem('spotter-routing', 0, 'Spotter · MapLibre GL Corridor Dispatch Console'),
+    makeScreenItem('spotter-routing', 1, 'Spotter · 448-Node Hexagonal IDW Weather Radar'),
     makeScreenItem('elevatex-web', 0, 'ElevateX Web · Bounty Marketplace'),
     makeScreenItem('rv-tours-and-travels', 0, 'RV Travels · Split-Flap Boarding Pass UI'),
     makeScreenItem('elevatex-web', 2, 'ElevateX Web · Real-Time Resonance Chamber'),
@@ -92,10 +100,7 @@ export const PROJECTS_SPHERE_ITEMS = [
     makeScreenItem('elevatex-web', 1, 'ElevateX Web · Global XP Ladders'),
     makeScreenItem('rv-tours-and-travels', 2, 'RV Travels · Manifest Booking Engine'),
     makeScreenItem('elevatex-web', 8, 'ElevateX Web · Escrow & Payout Wallet'),
-    makeScreenItem('elevatex-web', 3, 'ElevateX Web · Skill Crafting Lab'),
     makeScreenItem('portfolio', 2, 'Portfolio · Featured Systems Matrix'),
-    makeScreenItem('rv-tours-and-travels', 4, 'RV Travels · Chauffeur Dispatch Coverage'),
-    makeScreenItem('elevatex-web', 5, 'ElevateX Web · Focus Sprint Analytics'),
     makeScreenItem('portfolio', 4, 'Portfolio · Kinetic Contact Terminal'),
     // Portrait Mobile Architecture Captures (preserved aspect ratio)
     makeScreenItem('medfind', 3, 'MedFind · 4-Tier Stock Decay Matrix', true),

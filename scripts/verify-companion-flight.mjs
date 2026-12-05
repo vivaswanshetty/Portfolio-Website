@@ -16,7 +16,7 @@ const wrappedYaw = lerpAngle(350, 10, 0.5);
 assert.ok(Math.abs(wrappedYaw - 360) < 1e-6 || Math.abs(wrappedYaw) < 1e-6, `shortest path across 0/360 expected ~360, got ${wrappedYaw}`);
 
 // 2. All route waypoints stay safely inside non-clipped edge gutters [-0.85, 0.85]
-const routes = ['/', '/about', '/projects', '/projects/medfind', '/skills', '/resume', '/contact'];
+const routes = ['/', '/about', '/projects', '/projects/spotter-routing', '/projects/medfind', '/skills', '/resume', '/contact'];
 for (const route of routes) {
     for (const isMobile of [false, true]) {
         for (const p of [0, 0.25, 0.5, 0.75, 1]) {

@@ -2,6 +2,13 @@
 // PROJECT SCREENSHOTS & GALLERY METADATA
 // -----------------------------------------------------------------------------
 
+// Spotter Routing Screenshots
+import spCorridorMap from '../assets/projects/spotter-routing/Corridor-Map.webp';
+import spRadarScrubber from '../assets/projects/spotter-routing/Radar-Scrubber.webp';
+import spComparisonDeck from '../assets/projects/spotter-routing/Comparison-Deck.webp';
+import spDispatchTelemetry from '../assets/projects/spotter-routing/Dispatch-Telemetry.webp';
+import spRiskRules from '../assets/projects/spotter-routing/Risk-Load-Rules.webp';
+
 // ConquerONE Screenshots
 import c1Home from '../assets/projects/conquerone/Home.webp';
 import c1ActiveWorkout from '../assets/projects/conquerone/Actice Workout Screen.webp';
@@ -61,6 +68,13 @@ import pSkills from '../assets/projects/portfolio/Skills.webp';
 import pContact from '../assets/projects/portfolio/Contact.webp';
 
 export const projectScreenshots = {
+    'spotter-routing': [
+        { src: spCorridorMap, title: "MapLibre GL Corridor Dispatch Console", category: "Spatial Routing", description: "Dark Matter vector canvas rendering 3 OSRM-synthesized interstate routes, active Class 8 truck position, and coordinated telemetry decks." },
+        { src: spRadarScrubber, title: "448-Node Hexagonal IDW Weather Radar", category: "Weather Radar", description: "Staggered 32x14 hexagonal radar interpolation with 1.8-degree corridor feathering and <4 ms 0–48h GeoJSONSource.setData() playback." },
+        { src: spComparisonDeck, title: "5-Tier Safety Corridor Comparison", category: "Risk Optimization", description: "Lexicographical corridor ranking across NO_TRAVEL, SEVERE, HIGH miles, weighted risk score, and travel duration." },
+        { src: spDispatchTelemetry, title: "Geodesic Checkpoint Telemetry Matrix", category: "Telemetry Log", description: "10/25/50-mile geodesic interval sampling paired with Open-Meteo 0.25-degree spatial clustering and tabular wind/precip audit rows." },
+        { src: spRiskRules, title: "Commercial Load & Weather Rules Engine", category: "Safety Rules", description: "Continuous float interval thresholds [a, b) with >30,000 lb and >40,000 lb GVWR aerodynamic rollover escalations." }
+    ],
     'medfind': [
         { src: mfHomeDark, title: "Emergency Dashboard (Dark Mode)", category: "Core UI", description: "Real-time medicine search bar, emergency SOS quick dialer banner, and category access." },
         { src: mfHomeLight, title: "Emergency Dashboard (Light Mode)", category: "Core UI", description: "High-contrast daylight theme with clean typography and fast facility directory cards." },

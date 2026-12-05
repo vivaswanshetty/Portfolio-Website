@@ -10,6 +10,7 @@ import conqueroneImg from '../assets/conquerone.webp';
 import portfolioCoverImg from '../assets/portfolio-cover.webp';
 import medfindImg from '../assets/medfind.webp';
 import rvToursImg from '../assets/rv-tours.webp';
+import spotterRoutingImg from '../assets/spotter-routing.webp';
 
 // Project Logos
 import elevatexLogo from '../assets/logos/elevatex-logo.webp';
@@ -18,6 +19,7 @@ import conqueroneLogo from '../assets/logos/conquerone-logo.webp';
 import portfolioLogo from '../assets/logos/portfolio-logo.svg';
 import medfindLogo from '../assets/logos/medfind-logo.webp';
 import rvToursLogo from '../assets/logos/rv-tours-logo.webp';
+import spotterRoutingLogo from '../assets/logos/spotter-routing-logo.webp';
 
 export const portfolioData = {
     // ----------------------------------------------------
@@ -75,6 +77,13 @@ export const portfolioData = {
         ],
         experience: [
             {
+                role: "Full-Stack & Spatial Routing Architect",
+                company: "Spotter Weather-Aware Truck Routing",
+                duration: "2026",
+                description: "Engineered a production React 18, TypeScript, and Django 5 REST dispatch platform for Class 8 semi-trucks (up to 80,000 lb GVWR). Built 60 FPS MapLibre GL hexagonal IDW radar heatmaps updated in <4 ms via GeoJSONSource.setData(), guaranteed 3-corridor OSRM perpendicular waypoint synthesis, continuous float weather thresholds with commercial weight overrides, and 44 automated backend tests.",
+                highlights: ["Django 5.2", "React 18", "TypeScript", "MapLibre GL", "Open-Meteo", "OSRM", "Tailwind CSS"]
+            },
+            {
                 role: "Lead Mobile Architect",
                 company: "MedFind (Healthcare Discovery System)",
                 duration: "2026",
@@ -122,6 +131,41 @@ export const portfolioData = {
     // PROJECTS SECTION
     // ----------------------------------------------------
     projects: [
+        {
+            slug: "spotter-routing",
+            title: "Spotter Weather-Aware Truck Routing",
+            category: "Full-Stack Web",
+            tagline: "Commercial Class 8 Freight Safety & 0–48h Synoptic Weather Dispatch Engine",
+            logo: spotterRoutingLogo,
+            image: spotterRoutingImg,
+            problem: "Commercial tractor-trailers hauling up to 80,000 lb GVWR face severe aerodynamic rollover hazards in high crosswinds and traction loss across winter storm fronts, while standard navigation tools optimize strictly for travel duration. Spotter Routing pairs an interactive 60 FPS MapLibre GL Dark Matter map with a deterministic Django REST risk engine that evaluates 3 distinct interstate corridors across 10/25/50-mile geodesic checkpoints and enforces load-weight escalation rules.",
+            tech: [
+                "React 18 + TypeScript 5.6",
+                "Django 5.2 + DRF",
+                "MapLibre GL v4.7",
+                "Open-Meteo Synoptic API",
+                "OSRM Routing Synthesis",
+                "Tailwind CSS v3.4",
+                "Python 3.11 + Gunicorn",
+                "Render + Vercel Deploy"
+            ],
+            impact: "Minimizes hazard exposure across NO_TRAVEL, SEVERE, and HIGH zones via a strict 5-tier lexicographical safety tuple while cutting repeat corridor weather latency from 2.8 s to under 180 ms via 0.25-degree spatial clustering and 15-minute TTL caching, backed by 44 automated Django tests.",
+            link: "https://weather-aware-truck-routing-gules.vercel.app",
+            repo: "https://github.com/vivaswanshetty/Weather-Aware-Truck-Routing",
+            metrics: [
+                { label: "Radar Scrubber", val: "<4 ms (60 FPS GeoJSON)" },
+                { label: "Weather Cache", val: "15m TTL (<180 ms)" },
+                { label: "Spatial Grid", val: "448 Hex IDW Nodes" },
+                { label: "Verification", val: "44 Automated Django Tests" }
+            ],
+            architecture: "Decoupled TypeScript/Vite SPA and Django 5 REST backend deployed via Render Blueprint (Gunicorn + WhiteNoise) and Vercel. Requests race-free corridor analyses using AbortController cancellation, synthesize guaranteed northern/baseline/southern routes via +-20% perpendicular OSRM waypoints, cluster checkpoints onto a 0.25-degree Open-Meteo grid with 15-minute in-memory TTL caching, and stream 49-hour 32x14 hexagonal IDW radar heatmaps with corridor falloff feathering directly to MapLibre layers via GeoJSONSource.setData().",
+            challenges: [
+                "5-Tier Lexicographical Safety Optimization: Implemented strict priority tuple sorting over NO_TRAVEL miles, SEVERE miles, HIGH miles, mileage-weighted average risk, and ETA with >30,000 lb and >40,000 lb GVWR aerodynamic rollover escalations.",
+                "Hexagonal IDW Heatmap & 60 FPS Scrubbing: Built a 32x14 staggered grid with minimum corridor distance falloff feathering and zero-remount GPU GeoJSONSource.setData() updates under 4 ms.",
+                "Guaranteed 3-Corridor Synthesis & Smart Labels: Synthesizes symmetric perpendicular OSRM waypoints validated by coordinate mean latitude and places map pills using greedy distance maximization along the [25%, 75%] middle corridor span.",
+                "0.25-Degree Spatial Clustering & Dual Modes: Batches 100+ geodesic checkpoints into grid-clustered Open-Meteo requests with 15-minute TTL caching plus a deterministic simulated winter storm front mode for offline stress testing."
+            ]
+        },
         {
             slug: "medfind",
             title: "MedFind",
@@ -343,14 +387,15 @@ export const portfolioData = {
             { name: "React & React Native (Expo)", level: 95 },
             { name: "JavaScript / TypeScript", level: 95 },
             { name: "Node.js & Express.js", level: 90 },
+            { name: "Django REST & Python", level: 88 },
             { name: "MongoDB & Cloud Firestore", level: 92 },
             { name: "Firebase (Auth, DB, Storage)", level: 88 },
-            { name: "C / C++", level: 85 },
-            { name: "Python & Gemini AI SDK", level: 82 }
+            { name: "C / C++", level: 85 }
         ],
         domain: [
             "System Design & Architecture",
             "Mobile App Development (iOS & Android)",
+            "Spatial Mapping (MapLibre GL & OSRM)",
             "UI/UX Design & User Research",
             "Full-Stack Web Engineering",
             "Real-Time Systems (Socket.io WebSockets)",
@@ -364,7 +409,7 @@ export const portfolioData = {
             "Bun & npm",
             "Git & GitHub",
             "Figma",
-            "Vercel & Railway",
+            "Vercel, Render & Railway",
             "MongoDB Atlas",
             "Postman",
             "Notion"

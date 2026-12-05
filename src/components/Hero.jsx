@@ -1206,7 +1206,7 @@ const CapabilitiesContrastBand = () => {
     );
 };
 
-const STACKING_FEATURE_SLUGS = ['medfind', 'rv-tours-and-travels', 'elevatex-web'];
+const STACKING_FEATURE_SLUGS = ['spotter-routing', 'medfind', 'rv-tours-and-travels', 'elevatex-web'];
 
 const StackingProjectCard = ({ project, shots, index, total, progress, range }) => {
     const targetScale = 1 - (total - 1 - index) * 0.035;

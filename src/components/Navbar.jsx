@@ -18,6 +18,7 @@ const NAV_DETAILS = {
         tag: '03 · ARCHIVE',
         detail: '3D Fibonacci Sphere · Production Systems',
         chips: [
+            { label: 'Spotter', to: '/projects/spotter-routing' },
             { label: 'MedFind', to: '/projects/medfind' },
             { label: 'RV Tours', to: '/projects/rv-tours-and-travels' },
             { label: 'ConquerONE', to: '/projects/conquerone' },

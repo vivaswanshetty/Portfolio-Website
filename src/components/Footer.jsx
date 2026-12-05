@@ -79,6 +79,7 @@ const Footer = () => {
         {
             title: 'Featured Systems',
             links: [
+                { name: 'Spotter Routing', path: '/projects/spotter-routing' },
                 { name: 'MedFind', path: '/projects/medfind' },
                 { name: 'RV Tours & Travels', path: '/projects/rv-tours-and-travels' },
                 { name: 'ConquerONE', path: '/projects/conquerone' },

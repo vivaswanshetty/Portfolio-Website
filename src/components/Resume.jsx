@@ -20,6 +20,7 @@ import medfindImg from '../assets/medfind.webp';
 import rvToursImg from '../assets/rv-tours.webp';
 import conqueroneImg from '../assets/conquerone.webp';
 import elevatexImg from '../assets/elevatex.webp';
+import spotterRoutingImg from '../assets/spotter-routing.webp';
 import {
     PLATE_H,
     PLATE_W,
@@ -35,6 +36,14 @@ import {
 } from '../utils/resumeSkyline';
 
 const RESUME_ROLE_CARDS = [
+    {
+        slug: 'spotter-routing',
+        title: 'Spotter Routing',
+        subtitle: 'Full-Stack Architect',
+        year: '2026',
+        img: spotterRoutingImg,
+        specs: ['Django 5', 'MapLibre', '44 Tests'],
+    },
     {
         slug: 'medfind',
         title: 'MedFind',
@@ -58,14 +67,6 @@ const RESUME_ROLE_CARDS = [
         year: '2026',
         img: conqueroneImg,
         specs: ['Expo 54', 'Gemini', 'Health'],
-    },
-    {
-        slug: 'elevatex-web',
-        title: 'ElevateX',
-        subtitle: 'Founder & Lead Dev',
-        year: '2025+',
-        img: elevatexImg,
-        specs: ['MERN', '<50ms', 'Bun'],
     },
 ];
 
