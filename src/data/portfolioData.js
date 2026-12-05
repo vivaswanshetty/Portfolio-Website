@@ -65,12 +65,14 @@ export const portfolioData = {
             {
                 degree: "Bachelor of Engineering in Computer Science & Engineering",
                 institution: "BMS College of Engineering, Bengaluru",
+                location: "Bengaluru",
                 duration: "2024 - 2028",
                 description: "Focused on core Computer Science, Data Structures & Algorithms, System Design, and building scalable full-stack applications with strong leadership and entrepreneurial initiatives."
             },
             {
                 degree: "Pre-University (PCMC)",
-                institution: "Shree Swaminarayan Gurukul International School",
+                institution: "Poornaprajna PU College, Udupi",
+                location: "Udupi",
                 duration: "2022 - 2024",
                 description: "State Board Top Ranker with a score of 398/400 (99.5%). Ranked ~5000 in KCET (Top 2% state-wide)."
             }

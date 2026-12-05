@@ -75,7 +75,7 @@ export const VHS_ARCHIVE_ITEMS = [
         shotKey: null,
     },
     {
-        id: 'gurukul-merit',
+        id: 'poornaprajna-merit',
         index: 1,
         code: 'VS-02',
         title: 'PCMC Rank Protocol',
@@ -89,8 +89,8 @@ export const VHS_ARCHIVE_ITEMS = [
         route: '/resume',
         externalUrl: null,
         synopsis:
-            'Pre-University Science, Mathematics & Computer Science mastery achieving 398/400 in state board examinations and Top 2% state rank in KCET prior to Computer Science & Engineering at BMSCE.',
-        credit: 'Academic milestone — BMSCE Bengaluru trajectory.',
+            'Pre-University Science, Mathematics & Computer Science mastery at Poornaprajna PU College, Udupi—achieving 398/400 in state board examinations and Top 2% state rank in KCET.',
+        credit: 'Academic milestone — Poornaprajna PU College, Udupi.',
         creditJp: '学術軌跡',
         palette: { paper: '#f2ece1', dark: '#0e1424', accent: '#dc2626', cobalt: '#1d4ed8' },
         motif: 'orbit',

@@ -39,7 +39,7 @@ const OPERATING_PILLARS = [
 const TRAJECTORY_STEPS = [
     {
         period: '2022 — 2024',
-        title: 'Pre-University (PCMC) · State Top Ranker',
+        title: 'Pre-University (PCMC) · Poornaprajna PU College, Udupi',
         detail: 'Scored 398 / 400 (99.5%) in State Board examinations and placed in the Top 2% state-wide (~5,000 rank) in KCET.',
         highlight: '99.5% SCORE',
     },

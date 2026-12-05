@@ -898,7 +898,7 @@ const Resume = () => {
                                         <strong>{edu.institution}</strong>
                                         <span className="resume-duration-pill">
                                             <Calendar size={12} /> {edu.duration || edu.year} · <MapPin size={12} />{' '}
-                                            Bengaluru
+                                            {edu.location || 'Bengaluru'}
                                         </span>
                                         <p>{edu.description || edu.desc}</p>
                                     </div>
