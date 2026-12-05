@@ -10777,10 +10777,14 @@ body.resume-skyline-route .grid-overlay {
   left: 0;
   top: 0;
   transform-origin: 0 0;
-  will-change: transform;
 }
 
 /* 1. Sky Gradient + Skyline Plate + Kling 3 Harbor Loop Video */
+#resume-view,
+#resume-tower {
+  will-change: transform;
+}
+
 #resume-view {
   width: 100%;
   height: 100%;
@@ -10905,26 +10909,26 @@ body.resume-skyline-route .grid-overlay {
 }
 
 .resume-room-ext.top {
-  left: -100%;
-  right: -100%;
+  left: -35%;
+  right: -35%;
   bottom: 99.6%;
-  height: 120%;
+  height: 45%;
   background: #151f3f;
 }
 
 .resume-room-ext.bottom {
-  left: -100%;
-  right: -100%;
+  left: -35%;
+  right: -35%;
   top: 99.6%;
-  height: 120%;
-  background: linear-gradient(180deg, #272548 0%, #151f3f 45%, #0b1024 100%);
+  height: 45%;
+  background: linear-gradient(180deg, #272548 0%, #151f3f 55%, #0b1024 100%);
 }
 
 .resume-room-ext.left {
   top: 0;
   bottom: 0;
   right: 99.7%;
-  width: 105%;
+  width: 35%;
   background: linear-gradient(#151f3f, #121b3b 58%, #272548 64%, #221d40);
 }
 
@@ -10932,7 +10936,7 @@ body.resume-skyline-route .grid-overlay {
   top: 0;
   bottom: 0;
   left: 99.7%;
-  width: 105%;
+  width: 35%;
   background: linear-gradient(#151f3f, #121b3b 58%, #272548 64%, #221d40);
 }
 
@@ -10973,27 +10977,46 @@ body.resume-skyline-route .grid-overlay {
 
 .resume-play-badge {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: calc(34 * var(--rs-s) * 1px);
-  height: calc(38 * var(--rs-s) * 1px);
-  min-width: 24px;
-  min-height: 26px;
+  right: 6px;
+  bottom: 6px;
+  width: 24px;
+  height: 24px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  transform: translate(-45%, -50%);
+  background: rgba(255, 255, 255, 0.94);
   display: grid;
   place-items: center;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+
+.resume-build-btn:hover .resume-play-badge {
+  transform: translateY(2px);
+  background: #ef4444;
+}
+
+.resume-build-btn:hover .resume-play-badge svg {
+  color: #ffffff !important;
 }
 
 .resume-build-title {
+  display: flex;
+  flex-direction: column;
   font-family: 'Poppins', var(--font-body), sans-serif;
   font-weight: 300;
   font-size: max(18px, calc(36 * var(--rs-s) * 1px));
   line-height: 1.06;
   color: #ffffff;
   text-shadow: 0 4px 20px rgba(15, 20, 50, 0.4);
+}
+
+.resume-build-sub {
+  margin-top: 6px;
+  font-family: var(--font-tech), 'Space Grotesk', sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(248, 250, 252, 0.78);
 }
 
 @media (max-width: 819px), (max-aspect-ratio: 87/100) {
@@ -11291,6 +11314,8 @@ body.resume-skyline-route .grid-overlay {
 .resume-dossier-section {
   position: relative;
   z-index: 15;
+  isolation: isolate;
+  contain: layout style;
   background: linear-gradient(
     180deg,
     #151f3f 0%,
@@ -11364,6 +11389,7 @@ body.resume-skyline-route .grid-overlay {
 }
 
 .resume-dossier-card {
+  contain: layout style;
   padding: 24px;
   border-radius: 18px;
   border: 1px solid rgba(255, 255, 255, 0.13);

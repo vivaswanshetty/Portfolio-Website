@@ -13,17 +13,13 @@ import {
     GraduationCap,
     Layers,
     MapPin,
-    Play,
 } from 'lucide-react';
 import { portfolioData } from '../data/portfolioData';
 import medfindImg from '../assets/medfind.webp';
 import rvToursImg from '../assets/rv-tours.webp';
 import conqueroneImg from '../assets/conquerone.webp';
-import elevatexImg from '../assets/elevatex.webp';
 import spotterRoutingImg from '../assets/spotter-routing.webp';
 import {
-    PLATE_H,
-    PLATE_W,
     RESUME_SKYLINE_ASSETS,
     VIDEO_CROP_H,
     VIDEO_CROP_Y,
@@ -34,6 +30,7 @@ import {
     evaluateScrollTimeline,
     lerp,
 } from '../utils/resumeSkyline';
+import vivaswanPortraitImg from '../assets/vivaswan_portrait.webp';
 
 const RESUME_ROLE_CARDS = [
     {
@@ -70,9 +67,10 @@ const RESUME_ROLE_CARDS = [
     },
 ];
 
-// Inline SVG mask polygon matching the exact cylindrical supertall silhouette on the 2048x1360 hero plate
+// Inline SVG mask polygon matching the exact cylindrical supertall silhouette on the 2048x1360 hero plate.
+// Uses radialGradient instead of <feGaussianBlur> so scaling up to 6.89x never stalls Skia/Metal GPU filter caches.
 const TOWER_MASK_SVG = `url("data:image/svg+xml;utf8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2048 1360" preserveAspectRatio="none"><defs><filter id="crownBlur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="14"/></filter></defs><polygon fill="white" points="978,1222 986,1150 990,700 994,420 990,340 994,316 1054,316 1058,340 1062,420 1065,1000 1068,1200 1074,1222"/><ellipse cx="1024" cy="322" rx="62" ry="38" fill="white" filter="url(#crownBlur)"/></svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2048 1360" preserveAspectRatio="none"><defs><radialGradient id="crownGrad" cx="50%" cy="50%" r="50%"><stop offset="45%" stop-color="white" stop-opacity="1"/><stop offset="100%" stop-color="white" stop-opacity="0"/></radialGradient></defs><polygon fill="white" points="978,1222 986,1150 990,700 994,420 990,340 994,316 1054,316 1058,340 1062,420 1065,1000 1068,1200 1074,1222"/><ellipse cx="1024" cy="322" rx="76" ry="48" fill="url(#crownGrad)"/></svg>`
 )}")`;
 
 const MeasureHeadlineMetrics = (() => {
@@ -157,6 +155,8 @@ const Resume = () => {
         lastDrawnRoomKeyed: false,
         lastRoomVisible: null,
         offscreenSettled: false,
+        opaqueCovered: false,
+        wakeFrame: null,
     });
 
     // Apply pure-indigo portal root class before first paint
@@ -168,7 +168,7 @@ const Resume = () => {
         return () => {
             document.title = prevTitle;
             document.documentElement.classList.remove('resume-skyline-html');
-            document.body.classList.remove('resume-skyline-route');
+            document.body.classList.remove('resume-skyline-route', 'resume-stage-opaque');
             document.documentElement.style.removeProperty('--rs-s');
             document.documentElement.style.removeProperty('--rs-travel');
             document.documentElement.style.removeProperty('--rs-cs');
@@ -350,17 +350,22 @@ const Resume = () => {
             });
         };
 
-        recalc();
-        const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(recalc) : null;
-        if (stageRef.current && ro) ro.observe(stageRef.current);
-        const settleNavTimer = setTimeout(recalc, 750);
+        const runRecalc = () => {
+            recalc();
+            engineRef.current.wakeFrame?.();
+        };
 
-        window.addEventListener('resize', recalc, { passive: true });
-        document.fonts?.ready?.then(recalc);
+        recalc();
+        const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(runRecalc) : null;
+        if (stageRef.current && ro) ro.observe(stageRef.current);
+        const settleNavTimer = setTimeout(runRecalc, 750);
+
+        window.addEventListener('resize', runRecalc, { passive: true });
+        document.fonts?.ready?.then(runRecalc);
         return () => {
             clearTimeout(settleNavTimer);
             ro?.disconnect();
-            window.removeEventListener('resize', recalc);
+            window.removeEventListener('resize', runRecalc);
         };
     }, []);
 
@@ -394,19 +399,22 @@ const Resume = () => {
         eng.introStartMs = performance.now();
         let disposed = false;
 
-        // Load room plate & run exact per-pixel chroma key into canvas#roomCv
+        // Process chroma-key onto a 1280x850 offscreen buffer (61% fewer pixels than 2048x1360)
+        // for fast main-thread key extraction and bounded GPU texture memory while still scaling seamlessly.
+        const KEY_W = 1280;
+        const KEY_H = 850;
         const roomImg = new Image();
         roomImg.crossOrigin = 'anonymous';
         roomImg.onload = () => {
             if (disposed || !roomCanvasRef.current) return;
             const canvas = roomCanvasRef.current;
-            canvas.width = PLATE_W;
-            canvas.height = PLATE_H;
+            canvas.width = KEY_W;
+            canvas.height = KEY_H;
             const ctx = canvas.getContext('2d', { willReadFrequently: true });
             if (!ctx) return;
-            ctx.drawImage(roomImg, 0, 0, PLATE_W, PLATE_H);
+            ctx.drawImage(roomImg, 0, 0, KEY_W, KEY_H);
             try {
-                const imgData = ctx.getImageData(0, 0, PLATE_W, PLATE_H);
+                const imgData = ctx.getImageData(0, 0, KEY_W, KEY_H);
                 const px = imgData.data;
                 for (let i = 0; i < px.length; i += 4) {
                     const [nr, ng, nb, na] = chromaKeyRgbaPixel(px[i], px[i + 1], px[i + 2], px[i + 3]);
@@ -417,10 +425,11 @@ const Resume = () => {
                 }
                 ctx.putImageData(imgData, 0, 0);
                 eng.roomKeyed = true;
+                scheduleFrame();
             } catch {
-                // Keep room canvas hidden on tainted fallback instead of exposing raw #00FF00 pixels
-                ctx.clearRect(0, 0, PLATE_W, PLATE_H);
+                ctx.clearRect(0, 0, KEY_W, KEY_H);
                 eng.roomKeyed = false;
+                scheduleFrame();
             }
         };
         roomImg.onerror = () => {
@@ -431,16 +440,27 @@ const Resume = () => {
         let lastNow = performance.now();
         let rafId = 0;
 
+        const scheduleFrame = () => {
+            if (!disposed && !rafId) {
+                lastNow = performance.now();
+                rafId = requestAnimationFrame(frame);
+            }
+        };
+        eng.wakeFrame = scheduleFrame;
+
         const frame = (now) => {
+            rafId = 0;
             const dt = Math.min(0.1, Math.max(0.001, (now - lastNow) / 1000));
             lastNow = now;
 
             const layout = eng.layout;
             const storyEl = storyRef.current;
+            let keepAlive = false;
+
             if (layout && storyEl) {
                 const { W, H, s, ox, oy, g, cardPositions } = layout;
                 const storyRect = storyEl.getBoundingClientRect();
-                const offscreen = storyRect.bottom <= -40;
+                const offscreen = storyRect.bottom <= 0;
                 const travel = Math.max(1, storyEl.offsetHeight - H);
                 const pT = clamp(-storyRect.top / travel, 0, 1);
 
@@ -455,10 +475,11 @@ const Resume = () => {
                 }
 
                 const I = eng.introStartMs != null ? Math.max(0, (now - eng.introStartMs) / 1000) : 0;
-                const introActive = !reducedMotion && I < 2.85;
+                const introActive = !reducedMotion && I < 2.85 && !offscreen;
                 const layoutDirty = eng.drawnLayoutVer !== eng.layoutVer;
                 const roomKeyDirty = eng.lastDrawnRoomKeyed !== eng.roomKeyed;
                 const pDirty = Math.abs(eng.pCur - eng.lastDrawnP) >= 1e-5;
+                const stillConverging = !offscreen && !reducedMotion && Math.abs(pT - eng.pCur) >= 1e-4;
                 const needsRender = offscreen
                     ? !eng.offscreenSettled || layoutDirty || roomKeyDirty
                     : eng.offscreenSettled || introActive || pDirty || layoutDirty || roomKeyDirty;
@@ -476,6 +497,13 @@ const Resume = () => {
                         }
                     }
 
+                    // Pause fullscreen WebGL Starfield shader while Skyline Stage completely covers the viewport
+                    const nextOpaqueCovered = !offscreen && storyRect.top <= 0 && storyRect.bottom >= H - 2;
+                    if (eng.opaqueCovered !== nextOpaqueCovered) {
+                        eng.opaqueCovered = nextOpaqueCovered;
+                        document.body.classList.toggle('resume-stage-opaque', nextOpaqueCovered);
+                    }
+
                     if (stageRef.current) {
                         stageRef.current.style.visibility = offscreen ? 'hidden' : 'visible';
                         if (eng.lastRoomVisible !== scr.roomVisible) {
@@ -484,75 +512,81 @@ const Resume = () => {
                         }
                     }
 
-                    // View + Tower composite transform (maintains natural parallax into cropped window glass R)
-                    const viewTransform =
-                        `translate3d(${scr.rcx}px, ${scr.rBottom}px, 0) scale(${scr.push}) ` +
-                        `translate3d(${-scr.rcx}px, ${-scr.rBottom}px, 0) ` +
-                        `translate3d(${scr.rcx}px, ${scr.rcy + intro.panY}px, 0) scale(${scr.kc * intro.panScale}) ` +
-                        `translate3d(${-W / 2}px, ${-H / 2}px, 0)`;
+                    if (!offscreen) {
+                        const viewTransform =
+                            `translate3d(${scr.rcx}px, ${scr.rBottom}px, 0) scale(${scr.push}) ` +
+                            `translate3d(${-scr.rcx}px, ${-scr.rBottom}px, 0) ` +
+                            `translate3d(${scr.rcx}px, ${scr.rcy + intro.panY}px, 0) scale(${scr.kc * intro.panScale}) ` +
+                            `translate3d(${-W / 2}px, ${-H / 2}px, 0)`;
 
-                    if (viewRef.current) viewRef.current.style.transform = viewTransform;
-                    if (towerRef.current) towerRef.current.style.transform = viewTransform;
+                        if (viewRef.current) viewRef.current.style.transform = viewTransform;
+                        if (towerRef.current) towerRef.current.style.transform = viewTransform;
 
-                    // Skyline separate rise on heroImg & video inside #view
-                    const viewScale = Math.max(0.001, scr.kc * intro.panScale * scr.push);
-                    const skyLocalY = (intro.skyOffsetH * H - intro.panY) / viewScale;
-                    if (heroImgRef.current) {
-                        heroImgRef.current.style.transform = `translate3d(0, ${skyLocalY}px, 0)`;
-                    }
-                    if (heroVidRef.current) {
-                        heroVidRef.current.style.transform = `translate3d(0, ${skyLocalY}px, 0)`;
+                        const viewScale = Math.max(0.001, scr.kc * intro.panScale * scr.push);
+                        const skyLocalY = (intro.skyOffsetH * H - intro.panY) / viewScale;
+                        if (heroImgRef.current) {
+                            heroImgRef.current.style.transform = `translate3d(0, ${skyLocalY}px, 0)`;
+                        }
+                        if (heroVidRef.current) {
+                            heroVidRef.current.style.transform = `translate3d(0, ${skyLocalY}px, 0)`;
+                        }
+
+                        if (headRef.current) {
+                            headRef.current.style.transform = `translate3d(0, ${intro.headlineOffsetY + scr.headOutY}px, 0)`;
+                            headRef.current.style.opacity = `${scr.headOutOpacity}`;
+                        }
+                        if (scriptRef.current) {
+                            scriptRef.current.style.transform = `translate3d(0, ${intro.scriptOffsetY + scr.scriptOutY}px, 0)`;
+                            scriptRef.current.style.opacity = `${scr.scriptOutOpacity}`;
+                        }
+
+                        const metaOp = intro.metaOpacity * scr.metaOutOpacity;
+                        const metaY = intro.metaOffsetY + scr.metaOutY;
+                        if (buildRef.current) {
+                            buildRef.current.style.transform = `translate3d(0, ${metaY}px, 0)`;
+                            buildRef.current.style.opacity = `${metaOp}`;
+                            buildRef.current.style.pointerEvents = metaOp > 0.25 ? 'auto' : 'none';
+                        }
+                        if (paraRef.current) {
+                            paraRef.current.style.transform = `translate3d(0, ${metaY}px, 0)`;
+                            paraRef.current.style.opacity = `${metaOp}`;
+                        }
+                        if (shadeRef.current) {
+                            shadeRef.current.style.opacity = layout.phone ? `${metaOp}` : '0';
+                        }
+
+                        // Hide #resume-room completely until pullback begins so huge scaled layer isn't GPU-pinned
+                        if (roomLayerRef.current) {
+                            const showRoom = scr.roomVisible && eng.roomKeyed;
+                            roomLayerRef.current.style.visibility = showRoom ? 'visible' : 'hidden';
+                            roomLayerRef.current.style.opacity = showRoom ? '1' : '0';
+                            if (showRoom) {
+                                const roomTx = g.x - g.x * scr.S + ox * scr.S;
+                                const roomTy = scr.gy - g.y * scr.S + oy * scr.S;
+                                roomLayerRef.current.style.transform = `translate3d(${roomTx}px, ${roomTy}px, 0) scale(${scr.S})`;
+                            }
+                        }
+
+                        // 4 Sliding Experience Role Cards (cache interactive attribute state to avoid DOM thrash)
+                        cardPositions.forEach((pos, idx) => {
+                            const cardEl = cardRefs.current[idx];
+                            if (!cardEl) return;
+                            const progress = scr.cardProgress[idx] ?? 0;
+                            const offX = pos.side === 'left' ? -(pos.x + pos.width + 40) : W - pos.x + 40;
+                            const curX = lerp(pos.x + offX, pos.x, progress);
+                            cardEl.style.transform = `translate3d(${curX}px, 0, 0)`;
+                            cardEl.style.opacity = progress > 0.01 ? '1' : '0';
+                            const interactive = progress > 0.85;
+                            const prevInteractive = cardEl.dataset.interactive === '1';
+                            if (interactive !== prevInteractive) {
+                                cardEl.dataset.interactive = interactive ? '1' : '0';
+                                cardEl.style.pointerEvents = interactive ? 'auto' : 'none';
+                                cardEl.tabIndex = interactive ? 0 : -1;
+                                cardEl.setAttribute('aria-hidden', interactive ? 'false' : 'true');
+                            }
+                        });
                     }
 
-                    // Typography layers (intro rise + scroll exit fade)
-                    if (headRef.current) {
-                        headRef.current.style.transform = `translate3d(0, ${intro.headlineOffsetY + scr.headOutY}px, 0)`;
-                        headRef.current.style.opacity = `${scr.headOutOpacity}`;
-                    }
-                    if (scriptRef.current) {
-                        scriptRef.current.style.transform = `translate3d(0, ${intro.scriptOffsetY + scr.scriptOutY}px, 0)`;
-                        scriptRef.current.style.opacity = `${scr.scriptOutOpacity}`;
-                    }
-
-                    const metaOp = intro.metaOpacity * scr.metaOutOpacity;
-                    const metaY = intro.metaOffsetY + scr.metaOutY;
-                    if (buildRef.current) {
-                        buildRef.current.style.transform = `translate3d(0, ${metaY}px, 0)`;
-                        buildRef.current.style.opacity = `${metaOp}`;
-                        buildRef.current.style.pointerEvents = metaOp > 0.25 ? 'auto' : 'none';
-                    }
-                    if (paraRef.current) {
-                        paraRef.current.style.transform = `translate3d(0, ${metaY}px, 0)`;
-                        paraRef.current.style.opacity = `${metaOp}`;
-                    }
-                    if (shadeRef.current) {
-                        shadeRef.current.style.opacity = layout.phone ? `${metaOp}` : '0';
-                    }
-
-                    // Indigo Room pull-back layer (bounded wall extensions avoid Retina >16k GPU layer drop!)
-                    if (roomLayerRef.current) {
-                        roomLayerRef.current.style.opacity = scr.roomVisible && eng.roomKeyed ? '1' : '0';
-                        const roomTx = g.x - g.x * scr.S + ox * scr.S;
-                        const roomTy = scr.gy - g.y * scr.S + oy * scr.S;
-                        roomLayerRef.current.style.transform = `translate3d(${roomTx}px, ${roomTy}px, 0) scale(${scr.S})`;
-                    }
-
-                    // 4 Sliding Experience Role Cards
-                    cardPositions.forEach((pos, idx) => {
-                        const cardEl = cardRefs.current[idx];
-                        if (!cardEl) return;
-                        const progress = scr.cardProgress[idx] ?? 0;
-                        const offX = pos.side === 'left' ? -(pos.x + pos.width + 40) : W - pos.x + 40;
-                        const curX = lerp(pos.x + offX, pos.x, progress);
-                        cardEl.style.transform = `translate3d(${curX}px, 0, 0)`;
-                        cardEl.style.opacity = progress > 0.01 ? '1' : '0';
-                        const interactive = progress > 0.85;
-                        cardEl.style.pointerEvents = interactive ? 'auto' : 'none';
-                        cardEl.tabIndex = interactive ? 0 : -1;
-                        cardEl.setAttribute('aria-hidden', interactive ? 'false' : 'true');
-                    });
-
-                    // Interactive Scroll Guide progress bar & chapter phase (GPU transform scaleX)
                     if (guideBarRef.current) {
                         guideBarRef.current.style.transform = `scaleX(${clamp(eng.pCur, 0, 1).toFixed(4)})`;
                     }
@@ -567,16 +601,24 @@ const Resume = () => {
                     eng.lastDrawnRoomKeyed = eng.roomKeyed;
                     eng.offscreenSettled = offscreen;
                 }
+
+                keepAlive = introActive || stillConverging;
             }
 
-            rafId = requestAnimationFrame(frame);
+            if (keepAlive) {
+                rafId = requestAnimationFrame(frame);
+            }
         };
 
-        rafId = requestAnimationFrame(frame);
+        window.addEventListener('scroll', scheduleFrame, { passive: true });
+        scheduleFrame();
 
         return () => {
             disposed = true;
-            cancelAnimationFrame(rafId);
+            eng.wakeFrame = null;
+            document.body.classList.remove('resume-stage-opaque');
+            window.removeEventListener('scroll', scheduleFrame);
+            if (rafId) cancelAnimationFrame(rafId);
         };
     }, [reducedMotion]);
 
@@ -585,7 +627,18 @@ const Resume = () => {
             const storyEl = storyRef.current;
             const layout = engineRef.current.layout;
             if (chapter === 'dossier') {
-                dossierRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+                const dossierEl = dossierRef.current;
+                if (!dossierEl) return;
+                const dossierTop = window.scrollY + dossierEl.getBoundingClientRect().top;
+                const longJump = Math.abs(dossierTop - window.scrollY) > (layout?.H || 800) * 1.3;
+                if (longJump || reducedMotion) {
+                    // Skip multi-screen 6.89x zoom pullback thrash on direct CTA jump
+                    engineRef.current.pCur = 1;
+                    window.scrollTo({ top: dossierTop, behavior: 'auto' });
+                } else {
+                    window.scrollTo({ top: dossierTop, behavior: 'smooth' });
+                }
+                engineRef.current.wakeFrame?.();
                 return;
             }
             if (!storyEl || !layout) return;
@@ -596,6 +649,7 @@ const Resume = () => {
                 top: targetY,
                 behavior: reducedMotion ? 'auto' : 'smooth',
             });
+            engineRef.current.wakeFrame?.();
         },
         [reducedMotion]
     );
@@ -707,7 +761,7 @@ const Resume = () => {
                         <canvas ref={roomCanvasRef} id="resume-room-cv" />
                     </div>
 
-                    {/* 7. Left "Full-Stack Architect." Thumbnail Action Block */}
+                    {/* 7. Left "Full-Stack Architect." Quick Dossier Action Block */}
                     <button
                         ref={buildRef}
                         id="resume-build"
@@ -718,16 +772,17 @@ const Resume = () => {
                     >
                         <div
                             className="resume-build-thumb"
-                            style={{ backgroundImage: `url(${elevatexImg})` }}
+                            style={{ backgroundImage: `url(${vivaswanPortraitImg})`, backgroundPosition: 'center 18%' }}
                         >
                             <span className="resume-play-badge" aria-hidden="true">
-                                <Play size={14} fill="#060709" color="#060709" />
+                                <ArrowDown size={13} strokeWidth={2.4} color="#060709" />
                             </span>
                         </div>
                         <span className="resume-build-title">
                             Full-Stack
                             <br />
                             Architect.
+                            <small className="resume-build-sub">View Full CV</small>
                         </span>
                     </button>
 

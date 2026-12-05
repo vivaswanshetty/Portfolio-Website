@@ -47,7 +47,7 @@ float fbm(vec2 p) {
     float v = 0.0;
     float a = 0.52;
     mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 4; i++) {
         v += a * noise2(p);
         p = rot * p * 2.02 + vec2(17.1, 31.7);
         a *= 0.5;
@@ -224,7 +224,7 @@ const Starfield = () => {
         };
 
         const resize = () => {
-            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
             const w = Math.max(1, Math.floor(window.innerWidth * dpr));
             const h = Math.max(1, Math.floor(window.innerHeight * dpr));
             if (canvas.width !== w || canvas.height !== h) {
@@ -263,7 +263,7 @@ const Starfield = () => {
             const loop = (now) => {
                 const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
                 lastNow = now;
-                if (!document.hidden && !contextLost) {
+                if (!document.hidden && !contextLost && !document.body.classList.contains('resume-stage-opaque')) {
                     drawFrame((now - start) * 0.001, dt);
                 }
                 if (!contextLost) {
