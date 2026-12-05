@@ -173,7 +173,7 @@ export const SKILLS_GALLERY_ITEMS = [
         accordions: [
             {
                 title: 'Production Evidence & Shipped Builds',
-                body: 'Drives CONQUER ONE’s adaptive progressive-overload coach (Gemini 2.5 Flash -> Pro -> 8b automatic fallback) and ElevateX’s draggable floating Elev AI assistant.',
+                body: 'Drives CONQUER ONE’s adaptive progressive-overload coach (Gemini 2.5 Flash -> Pro -> 8b automatic fallback) and ElevateX’s draggable floating Elev AI assistant, backed by UiPath Agentic Automation Training (2026), IBM SkillsBuild Artificial Intelligence Fundamentals (2026), and Google for Education Generative AI credentials.',
             },
             {
                 title: 'Cost & Quota Discipline',

@@ -121,10 +121,12 @@ export const portfolioData = {
             "Created and deployed high-performance full-stack web and mobile apps"
         ],
         certifications: [
-            { name: "Red Hat Certified Architect (RHCA)", issuer: "Red Hat", year: "2025", link: "https://www.credly.com/badges/25f8c763-54ed-48b7-96da-a59564f5cc37" },
-            { name: "Google UX Design Professional Certificate", issuer: "Coursera (Offered by Google)", year: "2024", link: "https://www.coursera.org/account/accomplishments/verify/P2YULGTZLCKQ" },
+            { name: "Agentic Automation Training", issuer: "UiPath", year: "2026" },
+            { name: "Artificial Intelligence Fundamentals", issuer: "IBM SkillsBuild", year: "2026", link: "https://www.credly.com/badges/afe19ac7-c00f-4c48-bdcf-cd1c23fda260" },
             { name: "Generative AI Certification", issuer: "Google for Education", year: "2026", link: "https://simpli.app.link/uwziGhZTW2b" },
+            { name: "Red Hat Certified Architect (RHCA)", issuer: "Red Hat", year: "2025", link: "https://www.credly.com/badges/25f8c763-54ed-48b7-96da-a59564f5cc37" },
             { name: "Responsive Web Design Certification", issuer: "Infosys Springboard", year: "2025" },
+            { name: "Google UX Design Professional Certificate", issuer: "Coursera (Offered by Google)", year: "2024", link: "https://www.coursera.org/account/accomplishments/verify/P2YULGTZLCKQ" },
             { name: "C Programming Certification", issuer: "Great Learning", year: "2024", link: "https://www.mygreatlearning.com/certificate/KPDLYXCV" }
         ]
     },
