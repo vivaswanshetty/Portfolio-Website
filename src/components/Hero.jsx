@@ -118,65 +118,76 @@ const HeroRainCanvas = ({ active, windRef }) => {
         resize();
         window.addEventListener('resize', resize, { passive: true });
 
+        const scheduleDraw = () => {
+            if (!rafId && isVisible && !document.hidden) {
+                rafId = requestAnimationFrame(draw);
+            }
+        };
+
         const observer = new IntersectionObserver(
             ([entry]) => {
                 isVisible = entry?.isIntersecting ?? true;
+                scheduleDraw();
             },
             { threshold: 0.05 }
         );
         observer.observe(canvas);
 
+        const onVis = () => scheduleDraw();
+        document.addEventListener('visibilitychange', onVis);
+
         const draw = () => {
-            if (isVisible) {
-                const w = canvas.clientWidth || window.innerWidth;
-                const h = canvas.clientHeight || window.innerHeight;
-                const wind = (windRef?.current || 0) * 1.6 + 0.55;
+            rafId = null;
+            if (!isVisible || document.hidden) return;
+            const w = canvas.clientWidth || window.innerWidth;
+            const h = canvas.clientHeight || window.innerHeight;
+            const wind = (windRef?.current || 0) * 1.6 + 0.55;
 
-                ctx.clearRect(0, 0, w, h);
-                ctx.lineWidth = 1;
+            ctx.clearRect(0, 0, w, h);
+            ctx.lineWidth = 1;
 
-                for (let i = 0; i < drops.length; i++) {
-                    const d = drops[i];
-                    ctx.strokeStyle = d.crimson
-                        ? `rgba(239, 68, 68, ${d.alpha * 0.85})`
-                        : `rgba(210, 218, 255, ${d.alpha})`;
-                    ctx.beginPath();
-                    ctx.moveTo(d.x, d.y);
-                    ctx.lineTo(d.x + wind * 2.2, d.y + d.len);
-                    ctx.stroke();
+            for (let i = 0; i < drops.length; i++) {
+                const d = drops[i];
+                ctx.strokeStyle = d.crimson
+                    ? `rgba(239, 68, 68, ${d.alpha * 0.85})`
+                    : `rgba(210, 218, 255, ${d.alpha})`;
+                ctx.beginPath();
+                ctx.moveTo(d.x, d.y);
+                ctx.lineTo(d.x + wind * 2.2, d.y + d.len);
+                ctx.stroke();
 
-                    d.x += wind * (d.speed * 0.12);
-                    d.y += d.speed;
-                    if (d.y > h + 30) {
-                        d.y = -d.len - Math.random() * 40;
-                        d.x = Math.random() * (w + 80) - 40;
-                    }
-                    if (d.x > w + 40) d.x = -20;
-                    if (d.x < -40) d.x = w + 20;
+                d.x += wind * (d.speed * 0.12);
+                d.y += d.speed;
+                if (d.y > h + 30) {
+                    d.y = -d.len - Math.random() * 40;
+                    d.x = Math.random() * (w + 80) - 40;
                 }
+                if (d.x > w + 40) d.x = -20;
+                if (d.x < -40) d.x = w + 20;
+            }
 
-                for (let i = 0; i < motes.length; i++) {
-                    const m = motes[i];
-                    ctx.fillStyle = `rgba(220, 210, 255, ${m.alpha})`;
-                    ctx.beginPath();
-                    ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
-                    ctx.fill();
+            for (let i = 0; i < motes.length; i++) {
+                const m = motes[i];
+                ctx.fillStyle = `rgba(220, 210, 255, ${m.alpha})`;
+                ctx.beginPath();
+                ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+                ctx.fill();
 
-                    m.x += m.vx + wind * 0.12;
-                    m.y += m.vy;
-                    if (m.y < -10) {
-                        m.y = h + 10;
-                        m.x = Math.random() * w;
-                    }
+                m.x += m.vx + wind * 0.12;
+                m.y += m.vy;
+                if (m.y < -10) {
+                    m.y = h + 10;
+                    m.x = Math.random() * w;
                 }
             }
             rafId = requestAnimationFrame(draw);
         };
 
-        rafId = requestAnimationFrame(draw);
+        scheduleDraw();
         return () => {
             if (rafId) cancelAnimationFrame(rafId);
             window.removeEventListener('resize', resize);
+            document.removeEventListener('visibilitychange', onVis);
             observer.disconnect();
         };
     }, [active, windRef]);
@@ -703,11 +714,24 @@ const Hero = () => {
         let rafId = null;
         let inView = true;
 
+        const schedule3D = () => {
+            if (!rafId && !mq?.matches && inView && !document.hidden) {
+                rafId = requestAnimationFrame(tick3D);
+            }
+        };
+
+        const syncStarfieldCover = () => {
+            const covered = inView && window.scrollY <= 4;
+            document.body.classList.toggle('hero-stage-opaque', covered);
+        };
+
         const io =
             heroRef.current && typeof IntersectionObserver === 'function'
                 ? new IntersectionObserver(
                       ([entry]) => {
                           inView = Boolean(entry?.isIntersecting);
+                          syncStarfieldCover();
+                          schedule3D();
                       },
                       { rootMargin: '120px' }
                   )
@@ -729,67 +753,75 @@ const Hero = () => {
 
         const onScroll = () => {
             targetScroll = window.scrollY;
+            syncStarfieldCover();
+            schedule3D();
+        };
+
+        const onVisChange = () => {
+            schedule3D();
         };
 
         window.addEventListener('pointermove', onPointerMove, { passive: true });
         document.body.addEventListener('mouseleave', onPointerLeave);
         window.addEventListener('scroll', onScroll, { passive: true });
+        document.addEventListener('visibilitychange', onVisChange);
+        syncStarfieldCover();
 
         const tick3D = (now) => {
-            if (mq?.matches) {
-                rafId = null;
+            rafId = null;
+            if (mq?.matches || document.hidden || !inView) {
                 return;
             }
-            if (!document.hidden && inView) {
-                // Subtle idle organic drift on coarse touch devices or stationary cursor
-                const driftX = Math.sin(now * 0.00055) * 0.16;
-                const driftY = Math.cos(now * 0.00042) * 0.12;
-                const goalX = isCoarse ? driftX : targetX + driftX * 0.35;
-                const goalY = isCoarse ? driftY : targetY + driftY * 0.35;
+            // Subtle idle organic drift on coarse touch devices or stationary cursor
+            const driftX = Math.sin(now * 0.00055) * 0.16;
+            const driftY = Math.cos(now * 0.00042) * 0.12;
+            const goalX = isCoarse ? driftX : targetX + driftX * 0.35;
+            const goalY = isCoarse ? driftY : targetY + driftY * 0.35;
 
-                currX += (goalX - currX) * 0.06;
-                currY += (goalY - currY) * 0.06;
-                currScroll += (targetScroll - currScroll) * 0.12;
+            currX += (goalX - currX) * 0.06;
+            currY += (goalY - currY) * 0.06;
+            currScroll += (targetScroll - currScroll) * 0.12;
 
-                windXRef.current = currX;
-                const mix = depthStrengthRef.current;
-                const scrollClamp = Math.min(currScroll, 900);
+            windXRef.current = currX;
+            const mix = depthStrengthRef.current;
+            const scrollClamp = Math.min(currScroll, 900);
 
-                if (rigRef.current) {
-                    const rx = (-currY * 2.0 * mix).toFixed(3);
-                    const ry = (currX * 2.6 * mix).toFixed(3);
-                    const sc = (1 + 0.045 * mix).toFixed(4);
-                    rigRef.current.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale(${sc})`;
-                }
+            if (rigRef.current) {
+                const rx = (-currY * 2.0 * mix).toFixed(3);
+                const ry = (currX * 2.6 * mix).toFixed(3);
+                const sc = (1 + 0.045 * mix).toFixed(4);
+                rigRef.current.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale(${sc})`;
+            }
 
-                if (back3dRef.current) {
-                    back3dRef.current.style.transform = `translate3d(${(-currX * 8 * mix).toFixed(2)}px, ${(-currY * 5 * mix + scrollClamp * 0.14).toFixed(2)}px, -35px)`;
-                }
-                if (headline3dRef.current) {
-                    headline3dRef.current.style.transform = `translate3d(${(-currX * 18 * mix).toFixed(2)}px, ${(-currY * 10 * mix + scrollClamp * 0.24).toFixed(2)}px, 24px)`;
-                }
-                if (mid3dRef.current) {
-                    mid3dRef.current.style.transform = `translate3d(${(-currX * 30 * mix).toFixed(2)}px, ${(-currY * 16 * mix + scrollClamp * 0.34).toFixed(2)}px, 50px)`;
-                }
-                if (front3dRef.current) {
-                    front3dRef.current.style.transform = `translate3d(${(-currX * 48 * mix).toFixed(2)}px, ${(-currY * 22 * mix + scrollClamp * 0.06).toFixed(2)}px, 85px)`;
-                }
-                if (glassTintRef.current) {
-                    glassTintRef.current.style.setProperty('--glass-mx', `${(50 + currX * 38).toFixed(1)}%`);
-                    glassTintRef.current.style.setProperty('--glass-my', `${(35 + currY * 28).toFixed(1)}%`);
-                }
+            if (back3dRef.current) {
+                back3dRef.current.style.transform = `translate3d(${(-currX * 8 * mix).toFixed(2)}px, ${(-currY * 5 * mix + scrollClamp * 0.14).toFixed(2)}px, -35px)`;
+            }
+            if (headline3dRef.current) {
+                headline3dRef.current.style.transform = `translate3d(${(-currX * 18 * mix).toFixed(2)}px, ${(-currY * 10 * mix + scrollClamp * 0.24).toFixed(2)}px, 24px)`;
+            }
+            if (mid3dRef.current) {
+                mid3dRef.current.style.transform = `translate3d(${(-currX * 30 * mix).toFixed(2)}px, ${(-currY * 16 * mix + scrollClamp * 0.34).toFixed(2)}px, 50px)`;
+            }
+            if (front3dRef.current) {
+                front3dRef.current.style.transform = `translate3d(${(-currX * 48 * mix).toFixed(2)}px, ${(-currY * 22 * mix + scrollClamp * 0.06).toFixed(2)}px, 85px)`;
+            }
+            if (glassTintRef.current) {
+                glassTintRef.current.style.setProperty('--glass-mx', `${(50 + currX * 38).toFixed(1)}%`);
+                glassTintRef.current.style.setProperty('--glass-my', `${(35 + currY * 28).toFixed(1)}%`);
             }
 
             rafId = requestAnimationFrame(tick3D);
         };
 
-        rafId = requestAnimationFrame(tick3D);
+        schedule3D();
         return () => {
             io?.disconnect();
             if (rafId) cancelAnimationFrame(rafId);
+            document.body.classList.remove('hero-stage-opaque');
             window.removeEventListener('pointermove', onPointerMove);
             document.body.removeEventListener('mouseleave', onPointerLeave);
             window.removeEventListener('scroll', onScroll);
+            document.removeEventListener('visibilitychange', onVisChange);
         };
     }, []);
 

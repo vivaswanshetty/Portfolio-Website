@@ -688,14 +688,13 @@ const CyberDrone = () => {
         const tick = () => {
             if (contextLost) return;
             timer.update();
-            const dt = Math.max(0.001, Math.min(timer.getDelta(), 0.05));
-            const t = timer.getElapsed();
-            const reduced = Boolean(mqReduced?.matches);
-
             if (markedReady && (document.hidden || suppressedRef.current)) {
                 rafId = requestAnimationFrame(tick);
                 return;
             }
+            const dt = Math.max(0.001, Math.min(timer.getDelta(), 0.05));
+            const t = timer.getElapsed();
+            const reduced = Boolean(mqReduced?.matches);
 
             const vw = window.innerWidth || 1440;
             const vh = window.innerHeight || 900;

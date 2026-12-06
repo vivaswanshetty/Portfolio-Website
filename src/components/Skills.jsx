@@ -792,6 +792,10 @@ const Skills = () => {
         const tick = () => {
             if (disposed || contextLost) return;
             timer.update();
+            if (document.hidden || navRef.current.pageOpen || navRef.current.listOpen) {
+                rafId = requestAnimationFrame(tick);
+                return;
+            }
             const dt = Math.min(timer.getDelta() || 0.016, 0.1);
 
             if (nav.focusGlide) {

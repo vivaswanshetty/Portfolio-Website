@@ -206,47 +206,60 @@ export const EmberFallCanvas = ({ tone = 'crimson', widthPx = 110, heightPx = 22
         }));
 
         let visible = true;
+        let rafId = null;
+        const start = performance.now();
+
+        const scheduleDraw = () => {
+            if (!reduced && visible && !document.hidden && rafId === null) {
+                rafId = requestAnimationFrame(draw);
+            }
+        };
+
         const observer = new IntersectionObserver(
             ([entry]) => {
-                visible = entry.isIntersecting;
+                visible = Boolean(entry?.isIntersecting);
+                scheduleDraw();
             },
             { rootMargin: '80px' }
         );
         observer.observe(canvas);
 
-        let rafId = null;
-        const start = performance.now();
+        const onVisibilityChange = () => {
+            scheduleDraw();
+        };
+        document.addEventListener('visibilitychange', onVisibilityChange);
 
         const draw = (now) => {
+            rafId = null;
+            if (!visible || document.hidden) return;
             const t = reduced ? 0 : (now - start) / 1000;
-            if (visible && !document.hidden) {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-                // Base glowing core column gradient
-                const bg = ctx.createLinearGradient(0, 0, canvas.width, 0);
-                bg.addColorStop(0, 'rgba(0,0,0,0)');
-                bg.addColorStop(
-                    0.5,
-                    tone === 'cyan' ? 'rgba(56, 189, 248, 0.14)' : 'rgba(239, 68, 68, 0.16)'
-                );
-                bg.addColorStop(1, 'rgba(0,0,0,0)');
-                ctx.globalCompositeOperation = 'source-over';
-                ctx.fillStyle = bg;
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            // Base glowing core column gradient
+            const bg = ctx.createLinearGradient(0, 0, canvas.width, 0);
+            bg.addColorStop(0, 'rgba(0,0,0,0)');
+            bg.addColorStop(
+                0.5,
+                tone === 'cyan' ? 'rgba(56, 189, 248, 0.14)' : 'rgba(239, 68, 68, 0.16)'
+            );
+            bg.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-                ctx.globalCompositeOperation = 'lighter';
-                const h = canvas.height;
-                for (let i = 0; i < streaks.length; i++) {
-                    const s = streaks[i];
-                    const span = h + s.len;
-                    const y = ((t * s.v + s.phase) % span) - s.len;
-                    ctx.globalAlpha = s.alpha;
-                    ctx.drawImage(s.sprite, s.x, y, s.w, s.len);
-                    ctx.drawImage(s.sprite, s.x, y - span, s.w, s.len);
-                }
-                ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = 'lighter';
+            const h = canvas.height;
+            for (let i = 0; i < streaks.length; i++) {
+                const s = streaks[i];
+                const span = h + s.len;
+                const y = ((t * s.v + s.phase) % span) - s.len;
+                ctx.globalAlpha = s.alpha;
+                ctx.drawImage(s.sprite, s.x, y, s.w, s.len);
+                ctx.drawImage(s.sprite, s.x, y - span, s.w, s.len);
             }
-            if (!reduced) {
+            ctx.globalAlpha = 1;
+
+            if (!reduced && visible && !document.hidden) {
                 rafId = requestAnimationFrame(draw);
             }
         };
@@ -255,6 +268,7 @@ export const EmberFallCanvas = ({ tone = 'crimson', widthPx = 110, heightPx = 22
         return () => {
             if (rafId) cancelAnimationFrame(rafId);
             observer.disconnect();
+            document.removeEventListener('visibilitychange', onVisibilityChange);
         };
     }, [tone, widthPx, heightPx, speed]);
 

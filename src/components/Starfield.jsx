@@ -263,7 +263,10 @@ const Starfield = () => {
             const loop = (now) => {
                 const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
                 lastNow = now;
-                if (!document.hidden && !contextLost && !document.body.classList.contains('resume-stage-opaque')) {
+                const opaqueCovered =
+                    document.body.classList.contains('resume-stage-opaque') ||
+                    document.body.classList.contains('hero-stage-opaque');
+                if (!document.hidden && !contextLost && !opaqueCovered) {
                     drawFrame((now - start) * 0.001, dt);
                 }
                 if (!contextLost) {

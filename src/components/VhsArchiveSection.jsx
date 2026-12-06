@@ -100,7 +100,6 @@ const VhsArchiveSection = () => {
     const uid = useId().replace(/:/g, '');
     const inkFilterId = `vhs-ink-${uid}`;
     const posterMaskId = `vhs-mask-${uid}`;
-    const grainFilterId = `vhs-grain-${uid}`;
 
     const sectionRef = useRef(null);
     const probeRef = useRef(null);
@@ -961,23 +960,7 @@ const VhsArchiveSection = () => {
             onWheel={handleWheel}
         >
             {/* Tactile ambient analog grain tile */}
-            <svg className="vhs-grain-defs" aria-hidden="true" width="0" height="0">
-                <defs>
-                    <filter id={grainFilterId}>
-                        <feTurbulence
-                            type="fractalNoise"
-                            baseFrequency="0.85"
-                            numOctaves="3"
-                            stitchTiles="stitch"
-                        />
-                        <feColorMatrix
-                            type="matrix"
-                            values="0 0 0 0 0.85  0 0 0 0 0.85  0 0 0 0 0.88  0 0 0 0.14 0"
-                        />
-                    </filter>
-                </defs>
-            </svg>
-            <div className="vhs-grain-overlay" style={{ filter: `url(#${grainFilterId})` }} aria-hidden="true" />
+            <div className="vhs-grain-overlay" aria-hidden="true" />
 
             {/* Giant Vertical Halftone Kanji Columns behind the Shelf */}
             <div className="vhs-kanji vhs-kanji-left" aria-hidden="true">
@@ -1194,7 +1177,6 @@ const VhsArchiveSection = () => {
                             >
                                 <div
                                     className="vhs-grain-overlay is-detail"
-                                    style={{ filter: `url(#${grainFilterId})` }}
                                     aria-hidden="true"
                                 />
 
