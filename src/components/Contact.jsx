@@ -1311,7 +1311,7 @@ const Contact = () => {
                             triggerBtnRef.current = el;
                         }}
                         href="#discuss"
-                        className="contact-tag"
+                        className="contact-tag contact-tag-cta"
                         onClick={openComposer}
                     >
                         discuss a project
