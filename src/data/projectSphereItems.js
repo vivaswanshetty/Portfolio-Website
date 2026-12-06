@@ -86,9 +86,9 @@ export const PROJECTS_SPHERE_ITEMS = [
     ),
     makeProjectCoverItem(
         'portfolio',
-        'Architectural 3D Portfolio',
-        'Interactive Web · React 19, Vite & GPU 3D Rig',
-        'Multi-layered spatial web showcase engineered around zero-jank compositor animations, dynamic perspective rigs, and high-contrast editorial typography.'
+        'Spatial WebGL Portfolio',
+        'Interactive Web · React 19, Three.js & GLSL',
+        'Multi-world spatial portfolio pairing Harbor Hero parallax, Curved 3D VHS Archive, Night Flower Valley Bloom, Fibonacci Project Sphere, Cylindrical Skills Gallery, Skyline Resume, and CyberDrone.'
     ),
     // Landscape UI Architecture Captures
     makeScreenItem('spotter-routing', 0, 'Spotter · MapLibre GL Corridor Dispatch Console'),
@@ -100,8 +100,8 @@ export const PROJECTS_SPHERE_ITEMS = [
     makeScreenItem('elevatex-web', 1, 'ElevateX Web · Global XP Ladders'),
     makeScreenItem('rv-tours-and-travels', 2, 'RV Travels · Manifest Booking Engine'),
     makeScreenItem('elevatex-web', 8, 'ElevateX Web · Escrow & Payout Wallet'),
-    makeScreenItem('portfolio', 2, 'Portfolio · Featured Systems Matrix'),
-    makeScreenItem('portfolio', 4, 'Portfolio · Kinetic Contact Terminal'),
+    makeScreenItem('portfolio', 2, 'Portfolio · Night Flower Valley 3D'),
+    makeScreenItem('portfolio', 4, 'Portfolio · 3D Cylindrical Skills Gallery'),
     // Portrait Mobile Architecture Captures (preserved aspect ratio)
     makeScreenItem('medfind', 3, 'MedFind · 4-Tier Stock Decay Matrix', true),
     makeScreenItem('conquerone', 3, 'CONQUER ONE · Multi-Model Gemini Coach', true),

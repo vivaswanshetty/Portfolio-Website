@@ -62,9 +62,11 @@ import mfEmergency from '../assets/projects/medfind/Emergency-Screen.webp';
 
 // Portfolio Screenshots
 import pHome from '../assets/projects/portfolio/Home.webp';
+import pVhs from '../assets/projects/portfolio/VHS-Archive.webp';
 import pAbout from '../assets/projects/portfolio/About.webp';
 import pProjects from '../assets/projects/portfolio/Projects.webp';
 import pSkills from '../assets/projects/portfolio/Skills.webp';
+import pResume from '../assets/projects/portfolio/Resume.webp';
 import pContact from '../assets/projects/portfolio/Contact.webp';
 
 export const projectScreenshots = {
@@ -127,10 +129,12 @@ export const projectScreenshots = {
         { src: ewActivity, title: "Activity Log & Audit Trail", category: "Analytics", description: "Real-time timeline of XP gains, task applications, payouts, and system alerts." }
     ],
     'portfolio': [
-        { src: pHome, title: "Harbor Hero & Night Valley", category: "Hero & Brand", description: "Layered harbor parallax stage, interactive CyberDrone navigator, dynamic resume CTA, and quick links." },
-        { src: pAbout, title: "Engineering Philosophy & Metrics", category: "About & Vision", description: "Interactive stat counters, core architectural principles, education credentials, and leadership trajectory." },
-        { src: pProjects, title: "Featured Systems & Live Galleries", category: "Engineering Showcase", description: "Filterable project grid with live repository links, verified technology badges, and deep-dive case studies." },
-        { src: pSkills, title: "Technical Arsenal & Competency Radar", category: "Technical Toolkit", description: "Categorized technical stack, proficiency meters, systems engineering toolsets, and certifications." },
-        { src: pContact, title: "Interactive Terminal & Direct Inquiry", category: "Contact Hub", description: "Integrated terminal interface with live status pulse, social contact channels, and instant messaging." }
+        { src: pHome, title: "Rainy Harbor Hero & Dynamic Island Stage", category: "Hero & Spatial Stage", description: "Rain-streaked twilight harbor penthouse parallax behind layered typography, interactive 3D CyberDrone navigator, and Dynamic Island nav bar." },
+        { src: pVhs, title: "Curved 3D VHS Build Archive (VS-01–VS-12)", category: "Interactive Archive", description: "36 cylindrical curved VHS tape slots tracking 12 releases (2022–2026) with custom 4x3 cover sprites, timeline scrubber, and ink-blot reveal modal." },
+        { src: pAbout, title: "Night Flower Valley 3D & Liquid Glass", category: "3D About Portal", description: "Three.js obsidian canyon terrain with UnrealBloomPass bioluminescent flora, warp-portal entry (#go), and Snell-refraction Liquid Glass identity cards." },
+        { src: pProjects, title: "21-Node 3D Fibonacci Project Sphere", category: "WebGL Showcase", description: "Interactive spherical project lattice with drag inertia kinematics, depth-based dark wash fades, lightbox inspection, and scroll-to-grid morph." },
+        { src: pSkills, title: "3D Cylindrical Skills Gallery & Spec Sheet", category: "Exhibition Corridor", description: "60-plate 3D curved museum corridor across 9 core engineering capabilities with shortest-arc camera glide, frame finish selector, and Stack Brief drawer." },
+        { src: pResume, title: "Skyline-to-Studio Window Pullback", category: "Career Dossier", description: "Depth-masked metropolis sunrise hero transitioning via cubic-bezier pullback into the studio window framing roles and the full engineering CV." },
+        { src: pContact, title: "Cinema Contact Stage & Obsidian Composer", category: "Contact Hub", description: "Fullscreen obsidian cinema stage featuring one-click email copy, monochrome channel strip, and Web3Forms-backed direct message modal." }
     ]
 };

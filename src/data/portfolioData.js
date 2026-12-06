@@ -352,33 +352,33 @@ export const portfolioData = {
         {
             slug: "portfolio",
             title: "Developer Portfolio",
-            category: "Full-Stack Web",
-            tagline: "High-Performance Cosmic Multi-Chromatic Portfolio System",
+            category: "Spatial WebGL & Full-Stack Web",
+            tagline: "Interactive Three.js, Custom GLSL & React 19 Spatial Showcase",
             logo: portfolioLogo,
             image: portfolioCoverImg,
-            problem: "Engineered as an interactive WebGL and React developer portfolio showcasing systems architecture, a 3D Fibonacci project sphere, interactive screenshot galleries with device frames, hardware-accelerated starfield canvas, and consent-gated analytics.",
+            problem: "Engineered as a multi-world spatial WebGL and React 19 portfolio featuring a rainy Harbor Hero, a 36-tape curved 3D VHS build archive, a bloom-lit Night Flower Valley 3D canyon, a 21-node Fibonacci project sphere, a 60-plate cylindrical 3D skills corridor, a skyline window-pullback resume, and a persistent 3D CyberDrone navigator.",
             tech: [
-                "React 19 (Vite)",
-                "Framer Motion",
-                "Vanilla CSS Tokens",
-                "Vercel Analytics",
-                "lucide-react",
-                "JSON-LD Schema"
+                "React 19 (Vite 7)",
+                "Three.js & Custom GLSL",
+                "Framer Motion 12",
+                "Snell Liquid Glass",
+                "Web Audio API",
+                "Vercel Analytics & GA4"
             ],
-            impact: "Delivers fast client-side navigation, 60fps Three.js and canvas particle scenes, keyboard-accessible 3D showcases, and recruiter-grade case studies.",
+            impact: "Delivers 60fps visibility-gated WebGL and canvas rendering, zero-jank GPU scroll choreography, responsive accessible fallbacks, and 9 Node assertion test suites.",
             link: "/",
             repo: "https://github.com/vivaswanshetty/Portfolio-Website",
             metrics: [
-                { label: "Build Speed", val: "<1s Compilation" },
-                { label: "3D Scenes", val: "Three.js & WebGL" },
-                { label: "Navigation", val: "Dynamic Island & Drone" },
-                { label: "Analytics", val: "Vercel Live Edge" }
+                { label: "3D Spatial Worlds", val: "4 Custom Engines" },
+                { label: "Showcase Density", val: "36 VHS · 21 Sphere · 60 Plates" },
+                { label: "Navigation Rig", val: "Dynamic Island & Drone" },
+                { label: "Verification", val: "9 Node Assert Suites" }
             ],
-            architecture: "Single Page Application powered by Vite and React 19, custom CSS design token cascade, hardware-accelerated canvas background, and client-side routing with clean 404 fallbacks.",
+            architecture: "React 19 + Vite 7 SPA with deterministic chunk splitting (three-core, three-extras, motion-vendor, router-vendor), GPU-accelerated WebGL stages (UnrealBloomPass Night Valley, cylindrical museum gallery, Fibonacci project sphere, GLSL Starfield, Snell-law Liquid Glass), Dynamic Island Peek Tray navbar, 3D CyberDrone companion, and consent-gated Vercel/GA4 analytics.",
             challenges: [
-                "Crafting a hardware-accelerated 60fps Starfield particle engine with zero GPU jank.",
-                "Building an interactive 3D project sphere, skills corridor, and accessible modal navigation.",
-                "Consent-gated telemetry and privacy-first storage with zero unauthorized third-party tracking."
+                "Orchestrating four distinct Three.js and DOM 3D worlds (Harbor + VHS Shelf, Night Flower Valley, Fibonacci Sphere, and Cylindrical Skills Corridor) without GPU memory growth or idle rAF drain.",
+                "Building depth-masked scroll choreography for the Skyline-to-Studio Resume pullback alongside accessible keyboard/list fallbacks and zero-jank compositor transforms.",
+                "Shipping custom Snell-refraction Liquid Glass optical shaders, persistent Web Audio synth controls, and consent-gated analytics backed by 9 standalone pure-math verification suites."
             ]
         }
     ],
