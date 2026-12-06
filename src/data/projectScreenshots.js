@@ -135,6 +135,6 @@ export const projectScreenshots = {
         { src: pProjects, title: "21-Node 3D Fibonacci Project Sphere", category: "WebGL Showcase", description: "Interactive spherical project lattice with drag inertia kinematics, depth-based dark wash fades, lightbox inspection, and scroll-to-grid morph." },
         { src: pSkills, title: "3D Cylindrical Skills Gallery & Spec Sheet", category: "Exhibition Corridor", description: "60-plate 3D curved museum corridor across 9 core engineering capabilities with shortest-arc camera glide, frame finish selector, and Stack Brief drawer." },
         { src: pResume, title: "Skyline-to-Studio Window Pullback", category: "Career Dossier", description: "Depth-masked metropolis sunrise hero transitioning via cubic-bezier pullback into the studio window framing roles and the full engineering CV." },
-        { src: pContact, title: "Cinema Contact Stage & Obsidian Composer", category: "Contact Hub", description: "Fullscreen obsidian cinema stage featuring one-click email copy, monochrome channel strip, and Web3Forms-backed direct message modal." }
+        { src: pContact, title: "Laptop Dive Studio & Interactive Terminal", category: "Contact Hub", description: "Interactive burgundy studio hero diving into Vivaswan's silver MacBook to reveal punched ticket case cards, live channels, and Web3Forms inquiry composer." }
     ]
 };

@@ -1,11 +1,20 @@
-import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { X, Loader2, CheckCircle2, AlertCircle, RefreshCw, Copy, Check, ArrowUpRight } from 'lucide-react';
 import { portfolioData } from '../data/portfolioData';
+import { projectScreenshots } from '../data/projectScreenshots';
 import { lockViewportScroll } from '../utils/scrollLock';
-
-const CONTACT_PORTAL_VIDEO_URL =
-    'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260808_112712_da9d53df-6d27-4b12-bdf6-aa9dc2622bdf.mp4';
+import vivaswanPlateImg from '../assets/contact/vivaswan-plate.webp';
+import vivaswanCutoutImg from '../assets/contact/vivaswan-cutout.png';
+import {
+    CONTACT_DIVE_ASSETS,
+    BADGE_PHOTO_CROP,
+    HERO_LAPTOP_CENTER,
+    CONTACT_CASES,
+    computeDiveSpeed,
+    computeFramePose,
+} from '../utils/contactLaptopDive';
 
 const GitHubGlyph = () => (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -32,62 +41,873 @@ const MailGlyph = () => (
     </svg>
 );
 
+const LanyardBadgeContent = ({ onHoverSwing, hitInteractive = true }) => (
+    <>
+        <img
+            src={CONTACT_DIVE_ASSETS.badge}
+            alt=""
+            className="contact-badge-img"
+            decoding="async"
+        />
+        <div className="contact-badge-card">
+            <h4>
+                CONTACT
+                <br />
+                CARD
+            </h4>
+            <span className="contact-badge-yr">2026</span>
+            <div className="contact-badge-role">FULL-STACK // TECH LEADER</div>
+            <div
+                className="contact-badge-ph"
+                style={{
+                    backgroundImage: `url(${vivaswanCutoutImg})`,
+                    backgroundSize: BADGE_PHOTO_CROP.size,
+                    backgroundPosition: BADGE_PHOTO_CROP.position,
+                }}
+            />
+            <div className="contact-badge-row">
+                <span>NAME</span>
+                <b>VIVASWAN SHETTY</b>
+            </div>
+            <div className="contact-badge-row">
+                <span>FOCUS</span>
+                <b>FULL-STACK ARCH</b>
+            </div>
+            <div className="contact-badge-row">
+                <span>GH</span>
+                <b>@VIVASWANSHETTY</b>
+            </div>
+            <div className="contact-badge-row">
+                <span>EMAIL</span>
+                <b style={{ fontSize: '7.2px' }}>VIVASWANPROFESSIONAL@GMAIL.COM</b>
+            </div>
+        </div>
+        {hitInteractive && (
+            <div
+                className="contact-badge-hit"
+                aria-hidden="true"
+                onPointerEnter={onHoverSwing}
+            />
+        )}
+    </>
+);
+
+const DEFAULT_EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+const OUT_EASE = 'cubic-bezier(0.5, 0, 0.75, 0)';
+
 const Contact = () => {
+    const navigate = useNavigate();
     const { email, linkedin, github, x } = portfolioData.contact;
-    const videoRef = useRef(null);
+
+    const stageRef = useRef(null);
+    const frameRef = useRef(null);
+    const plateRef = useRef(null);
+    const cutRef = useRef(null);
+    const casePlateRef = useRef(null);
+    const wmRef = useRef(null);
+    const scriptRef = useRef(null);
+    const badgeRef = useRef(null);
+    const mWmRef = useRef(null);
+    const mScriptRef = useRef(null);
+    const mBadgeBoxRef = useRef(null);
+    const mBadgeInnerRef = useRef(null);
+    const hintRef = useRef(null);
+    const screenRef = useRef(null);
+    const flashRef = useRef(null);
+    const layerRefs = useRef([]);
+    const ticketRef = useRef(null);
+    const descKRef = useRef(null);
+    const descPRef = useRef(null);
+    const descNumRef = useRef(null);
+    const tagRefs = useRef([]);
+
     const triggerBtnRef = useRef(null);
     const nameInputRef = useRef(null);
     const modalRef = useRef(null);
     const modalCloseBtnRef = useRef(null);
     const copyTimerRef = useRef(null);
 
+    const stateRef = useRef({
+        mode: 'hero',
+        busy: false,
+        caseIdx: 0,
+        entranceDone: false,
+        reducedMotion: false,
+        diveRaf: 0,
+        wheelLockUntil: 0,
+        touchY: null,
+        touchX: null,
+        swayAnim: null,
+        mSwayAnim: null,
+        timers: new Set(),
+    });
+
+    const [activeMode, setActiveMode] = useState('hero');
+    const [activeCaseIdx, setActiveCaseIdx] = useState(0);
+    const [reelFrameTick, setReelFrameTick] = useState(0);
     const [composerOpen, setComposerOpen] = useState(false);
     const [copied, setCopied] = useState(false);
-    const [formData, setFormData] = useState({
-        name: '',
-        email: '',
-        subject: '',
-        message: '',
-    });
+    const [composerOpenRefSync, setComposerOpenRefSync] = useState(false);
+    const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
     const [errors, setErrors] = useState({});
-    const [status, setStatus] = useState('idle'); // 'idle' | 'submitting' | 'success' | 'error'
+    const [status, setStatus] = useState('idle');
     const [errorMessage, setErrorMessage] = useState('');
 
-    useLayoutEffect(() => {
-        const prevTitle = document.title;
-        document.title = "Contact | Vivaswan Shetty — Let's Architect What Comes Next";
-        document.documentElement.classList.add('contact-cinema-html');
-        document.body.classList.add('contact-cinema-route');
-        return () => {
-            document.title = prevTitle;
-            document.documentElement.classList.remove('contact-cinema-html');
-            document.body.classList.remove('contact-cinema-route');
+    // Group real project screenshots cleanly for Cases 02-04 inside the silver MacBook
+    const reelMedia = useMemo(() => {
+        const pick = (slug) => (projectScreenshots[slug] || []).slice(0, 4);
+        return {
+            spotter: pick('spotter-routing'),
+            medfind: pick('medfind'),
+            conquerone: pick('conquerone'),
         };
     }, []);
 
-    useEffect(() => {
-        const video = videoRef.current;
-        if (!video) return undefined;
-        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-        if (reduced) {
-            video.pause();
-            return undefined;
-        }
-        video.muted = true;
-        video.defaultMuted = true;
-        video.playsInline = true;
-        const playPromise = video.play();
-        if (playPromise && typeof playPromise.catch === 'function') {
-            playPromise.catch(() => {});
-        }
-        return undefined;
+    const scheduleTimer = useCallback((fn, ms) => {
+        const st = stateRef.current;
+        const actualMs = st.reducedMotion ? 0 : ms;
+        const id = window.setTimeout(() => {
+            st.timers.delete(id);
+            fn();
+        }, actualMs);
+        st.timers.add(id);
+        return id;
     }, []);
+
+    const clearAllTimers = useCallback(() => {
+        const st = stateRef.current;
+        st.timers.forEach((id) => clearTimeout(id));
+        st.timers.clear();
+        if (st.diveRaf) {
+            cancelAnimationFrame(st.diveRaf);
+            st.diveRaf = 0;
+        }
+    }, []);
+
+    const safeAnimate = useCallback((el, keyframes, opts) => {
+        if (!el || typeof el.animate !== 'function') return null;
+        const duration = stateRef.current.reducedMotion ? 0 : (opts.duration ?? 300);
+        const delay = stateRef.current.reducedMotion ? 0 : (opts.delay ?? 0);
+        try {
+            return el.animate(keyframes, { ...opts, duration, delay });
+        } catch {
+            return null;
+        }
+    }, []);
+
+    // Measure viewport & place the 1440x810 stage frame cleanly
+    const placeFrame = useCallback((modeOverride) => {
+        const stage = stageRef.current;
+        const frame = frameRef.current;
+        if (!stage || !frame) return;
+
+        const mode = modeOverride || stateRef.current.mode;
+        const W = window.innerWidth;
+        const H = window.innerHeight;
+        const ticketH = ticketRef.current?.offsetHeight || 182;
+        const descH = (descKRef.current?.parentElement?.offsetHeight) || 160;
+        const mbadgeW = mBadgeBoxRef.current?.offsetWidth || Math.round(W * 0.27);
+
+        const pose = computeFramePose({
+            mode,
+            W,
+            H,
+            ticketHeight: ticketH,
+            descHeight: descH,
+            mbadgeWidth: mbadgeW,
+        });
+
+        stage.style.setProperty('--cn', `${pose.u}px`);
+        if (pose.isMobile) {
+            document.documentElement.style.setProperty('--mbs', String(pose.mbs));
+            document.documentElement.style.setProperty('--th', `${ticketH}px`);
+            frame.classList.add('m-fade');
+            frame.classList.remove('d-fade');
+        } else {
+            frame.classList.add('d-fade');
+            frame.classList.remove('m-fade');
+        }
+
+        frame.style.transform = `translate(${pose.x}px, ${pose.y}px) scale(${pose.s})`;
+        const isCase = mode === 'case';
+        frame.classList.toggle('m-case', isCase);
+        stage.classList.toggle('m-case', isCase);
+
+        if (pose.heroFit) {
+            if (wmRef.current) {
+                wmRef.current.style.left = `${pose.heroFit.wordmarkLeft}px`;
+                wmRef.current.style.width = `${pose.heroFit.wordmarkWidth}px`;
+            }
+            if (badgeRef.current) {
+                badgeRef.current.style.left = `${pose.heroFit.badgeLeft}px`;
+                badgeRef.current.style.top = `${pose.heroFit.badgeTop}px`;
+            }
+            if (scriptRef.current) {
+                scriptRef.current.style.left = `${pose.heroFit.scriptLeft}px`;
+            }
+        }
+    }, []);
+
+    // Start subtle idle pendant sway on desktop + mobile badges
+    const startBadgeSway = useCallback(() => {
+        const st = stateRef.current;
+        if (st.reducedMotion) return;
+        st.swayAnim?.cancel();
+        st.mSwayAnim?.cancel();
+        const opts = { duration: 3200, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' };
+        st.swayAnim = badgeRef.current?.animate(
+            [{ transform: 'rotate(-1.1deg)' }, { transform: 'rotate(1.1deg)' }],
+            opts
+        ) || null;
+        st.mSwayAnim = mBadgeInnerRef.current?.animate(
+            [{ transform: 'translate(calc(-288px + 13.5vw), 0) scale(var(--mbs)) rotate(-1.1deg)' }, { transform: 'translate(calc(-288px + 13.5vw), 0) scale(var(--mbs)) rotate(1.1deg)' }],
+            opts
+        ) || null;
+    }, []);
+
+    const handleBadgeHover = useCallback(() => {
+        const st = stateRef.current;
+        if (st.reducedMotion || st.mode !== 'hero' || st.busy) return;
+        safeAnimate(
+            badgeRef.current,
+            [
+                { transform: 'rotate(0deg)' },
+                { transform: 'rotate(-6deg)' },
+                { transform: 'rotate(4deg)' },
+                { transform: 'rotate(-2deg)' },
+                { transform: 'rotate(0deg)' },
+            ],
+            { duration: 1400, easing: 'ease-out', composite: 'add' }
+        );
+    }, [safeAnimate]);
+
+    const animateCaseIn = useCallback(
+        (idx, first) => {
+            setActiveCaseIdx(idx);
+            const dur = first ? 800 : 680;
+            const delay = first ? 150 : 0;
+            if (ticketRef.current) {
+                ticketRef.current.getAnimations().forEach((a) => a.cancel());
+                safeAnimate(
+                    ticketRef.current,
+                    [
+                        { opacity: 0, transform: 'translateY(-60px) rotate(-6deg)', offset: 0 },
+                        { opacity: 1, transform: 'translateY(6px) rotate(1.2deg)', offset: 0.7 },
+                        { opacity: 1, transform: 'none', offset: 1 },
+                    ],
+                    { duration: dur, delay, fill: 'both', easing: DEFAULT_EASE }
+                );
+            }
+            const descEls = [descKRef.current, descPRef.current, descNumRef.current];
+            descEls.forEach((el, k) => {
+                if (!el) return;
+                el.getAnimations().forEach((a) => a.cancel());
+                safeAnimate(
+                    el,
+                    [
+                        { opacity: 0, transform: 'translateY(14px)' },
+                        { opacity: 1, transform: 'none' },
+                    ],
+                    {
+                        duration: 600,
+                        delay: (first ? 250 : 80) + k * 70,
+                        fill: 'both',
+                        easing: DEFAULT_EASE,
+                    }
+                );
+            });
+        },
+        [safeAnimate]
+    );
+
+    const animateCaseOut = useCallback(() => {
+        if (ticketRef.current) {
+            ticketRef.current.getAnimations().forEach((a) => a.cancel());
+            safeAnimate(
+                ticketRef.current,
+                [
+                    { opacity: 1, transform: 'none' },
+                    { opacity: 0, transform: 'translateY(-40px) rotate(4deg)' },
+                ],
+                { duration: 380, fill: 'both', easing: OUT_EASE }
+            );
+        }
+        [descKRef.current, descPRef.current, descNumRef.current].forEach((el, k) => {
+            if (!el) return;
+            el.getAnimations().forEach((a) => a.cancel());
+            safeAnimate(
+                el,
+                [
+                    { opacity: 1, transform: 'none' },
+                    { opacity: 0, transform: 'translateY(-10px)' },
+                ],
+                { duration: 300, delay: k * 40, fill: 'both', easing: OUT_EASE }
+            );
+        });
+    }, [safeAnimate]);
+
+    const arriveCase = useCallback(
+        (idx = 0, first = true) => {
+            const st = stateRef.current;
+            st.mode = 'case';
+            st.caseIdx = idx;
+            setActiveMode('case');
+            setActiveCaseIdx(idx);
+            document.body.classList.add('is-case');
+
+            if (plateRef.current) plateRef.current.style.visibility = 'hidden';
+            if (cutRef.current) cutRef.current.style.opacity = '0';
+            if (casePlateRef.current) casePlateRef.current.style.opacity = '1';
+            if (screenRef.current) screenRef.current.style.opacity = '1';
+
+            // Screen wake flash (0 -> 0.55 -> 0 over 600ms)
+            safeAnimate(
+                flashRef.current,
+                [{ opacity: 0 }, { opacity: 0.55, offset: 0.35 }, { opacity: 0 }],
+                { duration: 600, fill: 'both', easing: 'ease-out' }
+            );
+
+            layerRefs.current.forEach((el, i) => {
+                if (!el) return;
+                el.getAnimations().forEach((a) => a.cancel());
+                if (i === idx) {
+                    safeAnimate(
+                        el,
+                        [
+                            { opacity: 0, transform: 'scale(1.06)' },
+                            { opacity: 1, transform: 'scale(1)' },
+                        ],
+                        { duration: 700, fill: 'both', easing: DEFAULT_EASE }
+                    );
+                } else {
+                    el.style.opacity = '0';
+                }
+            });
+
+            animateCaseIn(idx, first);
+
+            scheduleTimer(() => {
+                st.busy = false;
+                document.body.classList.remove('contact-dive-busy');
+                frameRef.current?.classList.remove('glide');
+            }, 700);
+        },
+        [animateCaseIn, safeAnimate, scheduleTimer]
+    );
+
+    const runHeroOut = useCallback(() => {
+        const st = stateRef.current;
+        st.swayAnim?.cancel();
+        st.mSwayAnim?.cancel();
+
+        [wmRef.current, mWmRef.current].forEach((el) => {
+            safeAnimate(
+                el,
+                [
+                    { opacity: 1, transform: 'none' },
+                    { opacity: 0, transform: 'translateY(-40px)' },
+                ],
+                { duration: 380, fill: 'both', easing: OUT_EASE }
+            );
+        });
+        [scriptRef.current, mScriptRef.current].forEach((el) => {
+            safeAnimate(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'both', easing: OUT_EASE });
+        });
+        safeAnimate(
+            badgeRef.current,
+            [
+                { opacity: 1, transform: 'none' },
+                { opacity: 0, transform: 'translateY(-110%) rotate(-6deg)' },
+            ],
+            { duration: 380, fill: 'both', easing: OUT_EASE }
+        );
+        safeAnimate(
+            mBadgeBoxRef.current,
+            [
+                { opacity: 1, transform: 'none' },
+                { opacity: 0, transform: 'translateY(-110%) rotate(-6deg)' },
+            ],
+            { duration: 380, fill: 'both', easing: OUT_EASE }
+        );
+    }, [safeAnimate]);
+
+    const runHeroIn = useCallback(() => {
+        [wmRef.current, mWmRef.current].forEach((el) => {
+            el?.getAnimations().forEach((a) => a.cancel());
+            safeAnimate(
+                el,
+                [
+                    { opacity: 0, transform: 'translateY(40px)' },
+                    { opacity: 1, transform: 'none' },
+                ],
+                { duration: 700, fill: 'both', easing: DEFAULT_EASE }
+            );
+        });
+        [scriptRef.current, mScriptRef.current].forEach((el) => {
+            el?.getAnimations().forEach((a) => a.cancel());
+            safeAnimate(
+                el,
+                [
+                    { opacity: 0, clipPath: 'inset(0 100% 0 0)' },
+                    { opacity: 1, clipPath: 'inset(0)' },
+                ],
+                { duration: 700, delay: 250, fill: 'both', easing: DEFAULT_EASE }
+            );
+        });
+        [badgeRef.current, mBadgeBoxRef.current].forEach((el) => {
+            el?.getAnimations().forEach((a) => a.cancel());
+            safeAnimate(
+                el,
+                [
+                    { opacity: 0, transform: 'translateY(-110%) rotate(6deg)', offset: 0 },
+                    { opacity: 1, transform: 'translateY(0) rotate(-2deg)', offset: 0.7 },
+                    { opacity: 1, transform: 'rotate(0deg)', offset: 1 },
+                ],
+                { duration: 1100, fill: 'both', easing: DEFAULT_EASE }
+            );
+        });
+        scheduleTimer(startBadgeSway, 1120);
+    }, [safeAnimate, scheduleTimer, startBadgeSway]);
+
+    // Hero -> Laptop Dive (`toCase`)
+    const toCase = useCallback((targetIdx = 0) => {
+        const st = stateRef.current;
+        if (st.busy || st.mode === 'case') return;
+        st.busy = true;
+        document.body.classList.add('contact-dive-busy');
+
+        runHeroOut();
+
+        scheduleTimer(() => {
+            const stage = stageRef.current;
+            const frame = frameRef.current;
+            const plate = plateRef.current;
+            const cut = cutRef.current;
+            const cPlate = casePlateRef.current;
+
+            if (st.reducedMotion) {
+                placeFrame('case');
+                if (cPlate) {
+                    cPlate.getAnimations().forEach((a) => a.cancel());
+                    cPlate.style.opacity = '1';
+                }
+                arriveCase(targetIdx, true);
+                return;
+            }
+
+            if (stage) stage.style.setProperty('--glide', '1.6s');
+            frame?.classList.add('glide');
+            placeFrame('case');
+
+            // Focus plate/cut transform origin squarely on the silver laptop in Vivaswan's left hand
+            const ox = `${HERO_LAPTOP_CENTER.x}px`;
+            const oy = `${HERO_LAPTOP_CENTER.y + 73.125}px`;
+            if (plate) plate.style.transformOrigin = `${ox} ${oy}`;
+            if (cut) cut.style.transformOrigin = `${ox} ${oy}`;
+
+            safeAnimate(cut, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'both', easing: 'ease-out' });
+
+            // Synchronized 5.2s-equivalent speed curve finishing optical dive in ~1.75s
+            let simTime = 0;
+            let lastTs = performance.now();
+            const BASE_DURATION = 5.2;
+
+            const stepDive = (now) => {
+                const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+                lastTs = now;
+                const p = Math.min(1, simTime / BASE_DURATION);
+                const rate = computeDiveSpeed(p);
+                simTime += dt * rate;
+                const nextP = Math.min(1, simTime / BASE_DURATION);
+
+                // Smooth ease across Vivaswan's laptop push-in -> square-on laptop crossfade
+                const ease = nextP < 0.5 ? 2 * nextP * nextP : 1 - Math.pow(-2 * nextP + 2, 2) / 2;
+                const zoomScale = 1 + ease * 2.55;
+
+                if (plate) {
+                    plate.style.transform = `scale(${zoomScale.toFixed(4)})`;
+                    plate.style.opacity = nextP < 0.44 ? '1' : String(Math.max(0, 1 - (nextP - 0.44) / 0.42));
+                }
+                if (cPlate) {
+                    const cReveal = nextP < 0.35 ? 0 : Math.min(1, (nextP - 0.35) / 0.45);
+                    const cScale = 0.86 + cReveal * 0.14;
+                    cPlate.style.opacity = String(cReveal);
+                    cPlate.style.transform = `scale(${cScale.toFixed(4)})`;
+                }
+
+                if (nextP >= 0.995) {
+                    st.diveRaf = 0;
+                    if (plate) {
+                        plate.style.transform = 'none';
+                        plate.style.opacity = '1';
+                        plate.style.visibility = 'hidden';
+                    }
+                    if (cPlate) {
+                        cPlate.getAnimations().forEach((a) => a.cancel());
+                        cPlate.style.transform = 'none';
+                        cPlate.style.opacity = '1';
+                    }
+                    arriveCase(targetIdx, true);
+                    return;
+                }
+                st.diveRaf = requestAnimationFrame(stepDive);
+            };
+            st.diveRaf = requestAnimationFrame(stepDive);
+        }, 330);
+    }, [arriveCase, placeFrame, runHeroOut, safeAnimate, scheduleTimer]);
+
+    // Case -> Hero ease-out (`toHero`)
+    const toHero = useCallback(() => {
+        const st = stateRef.current;
+        if (st.busy || st.mode === 'hero') return;
+        st.busy = true;
+        document.body.classList.add('contact-dive-busy');
+
+        animateCaseOut();
+        layerRefs.current.forEach((el) => {
+            if (el) el.style.opacity = '0';
+        });
+        safeAnimate(screenRef.current, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'both', easing: OUT_EASE });
+
+        st.mode = 'hero';
+        setActiveMode('hero');
+        document.body.classList.remove('is-case');
+
+        if (stageRef.current) stageRef.current.style.setProperty('--glide', '0.9s');
+        frameRef.current?.classList.add('glide');
+        placeFrame('hero');
+
+        if (plateRef.current) {
+            plateRef.current.style.visibility = 'visible';
+            plateRef.current.style.opacity = '1';
+            plateRef.current.getAnimations().forEach((a) => a.cancel());
+            safeAnimate(
+                plateRef.current,
+                [
+                    { transform: 'scale(1.12)', filter: 'blur(8px)' },
+                    { transform: 'scale(1)', filter: 'blur(0px)' },
+                ],
+                { duration: 900, fill: 'both', easing: DEFAULT_EASE }
+            );
+        }
+
+        if (cutRef.current) {
+            cutRef.current.getAnimations().forEach((a) => a.cancel());
+            safeAnimate(cutRef.current, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 150, fill: 'both', easing: DEFAULT_EASE });
+        }
+
+        if (casePlateRef.current) {
+            casePlateRef.current.getAnimations().forEach((a) => a.cancel());
+            safeAnimate(
+                casePlateRef.current,
+                [
+                    { opacity: 1, filter: 'blur(0px)' },
+                    { opacity: 0, filter: 'blur(12px)' },
+                ],
+                { duration: 800, fill: 'both', easing: 'cubic-bezier(0.65, 0, 0.35, 1)' }
+            );
+        }
+
+        scheduleTimer(runHeroIn, 250);
+        scheduleTimer(() => {
+            st.busy = false;
+            document.body.classList.remove('contact-dive-busy');
+            frameRef.current?.classList.remove('glide');
+        }, 1000);
+    }, [animateCaseOut, placeFrame, runHeroIn, safeAnimate, scheduleTimer]);
+
+    // Switch between cases in place (`swapTo`)
+    const swapTo = useCallback(
+        (nextIdx) => {
+            const st = stateRef.current;
+            if (st.busy || st.mode !== 'case') return;
+            const total = CONTACT_CASES.length;
+            const wrapped = ((nextIdx % total) + total) % total;
+            if (wrapped === st.caseIdx) return;
+
+            st.busy = true;
+            document.body.classList.add('contact-dive-busy');
+            const prevIdx = st.caseIdx;
+
+            animateCaseOut();
+            const prevLayer = layerRefs.current[prevIdx];
+            safeAnimate(prevLayer, [{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'both', easing: OUT_EASE });
+
+            scheduleTimer(() => {
+                if (prevLayer) prevLayer.style.opacity = '0';
+                st.caseIdx = wrapped;
+                setActiveCaseIdx(wrapped);
+                setReelFrameTick(0);
+
+                safeAnimate(
+                    flashRef.current,
+                    [{ opacity: 0 }, { opacity: 0.35, offset: 0.4 }, { opacity: 0 }],
+                    { duration: 420, fill: 'both', easing: 'ease-out' }
+                );
+
+                const nextLayer = layerRefs.current[wrapped];
+                if (nextLayer) {
+                    nextLayer.getAnimations().forEach((a) => a.cancel());
+                    safeAnimate(
+                        nextLayer,
+                        [
+                            { opacity: 0, transform: 'scale(1.04)' },
+                            { opacity: 1, transform: 'scale(1)' },
+                        ],
+                        { duration: 500, fill: 'both', easing: DEFAULT_EASE }
+                    );
+                }
+
+                animateCaseIn(wrapped, false);
+                scheduleTimer(() => {
+                    st.busy = false;
+                    document.body.classList.remove('contact-dive-busy');
+                }, 520);
+            }, 340);
+        },
+        [animateCaseIn, animateCaseOut, safeAnimate, scheduleTimer]
+    );
+
+    const handleNextCase = useCallback(() => {
+        const st = stateRef.current;
+        if (st.busy || st.mode !== 'case') return;
+        swapTo((st.caseIdx + 1) % CONTACT_CASES.length);
+    }, [swapTo]);
+
+    const handlePrevCase = useCallback(() => {
+        const st = stateRef.current;
+        if (st.busy || st.mode !== 'case') return;
+        if (st.caseIdx === 0) {
+            toHero();
+        } else {
+            swapTo(st.caseIdx - 1);
+        }
+    }, [swapTo, toHero]);
+
+    // Route class lifecycle + Resize listener + Initial Pose
+    useLayoutEffect(() => {
+        const prevTitle = document.title;
+        document.title = 'Contact | Vivaswan Shetty — Portfolio & Direct Studio';
+        document.documentElement.classList.add('contact-dive-html');
+        document.body.classList.add('contact-dive-route');
+        stateRef.current.reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+
+        placeFrame('hero');
+
+        const onResize = () => {
+            frameRef.current?.classList.remove('glide');
+            placeFrame();
+        };
+        window.addEventListener('resize', onResize);
+
+        return () => {
+            clearAllTimers();
+            window.removeEventListener('resize', onResize);
+            document.title = prevTitle;
+            document.documentElement.classList.remove('contact-dive-html');
+            document.body.classList.remove('contact-dive-route', 'is-case', 'contact-dive-busy', 'contact-modal-open');
+        };
+    }, [clearAllTimers, placeFrame]);
+
+    // Entrance orchestration once (`document.fonts.ready` + `plate` load, 2.5s race, 4s failsafe)
+    useEffect(() => {
+        const st = stateRef.current;
+        const runEntrance = () => {
+            if (st.entranceDone) return;
+            st.entranceDone = true;
+
+            if (st.reducedMotion) {
+                [wmRef.current, scriptRef.current, badgeRef.current, mWmRef.current, mScriptRef.current, mBadgeBoxRef.current, hintRef.current, ...tagRefs.current].forEach((el) => {
+                    if (el) el.style.opacity = '';
+                });
+                if (hintRef.current) hintRef.current.style.opacity = '0.85';
+                return;
+            }
+
+            requestAnimationFrame(() => {
+                tagRefs.current.forEach((el, i) => {
+                    safeAnimate(
+                        el,
+                        [
+                            { opacity: 0, transform: 'translateY(-40px) rotate(-4deg)' },
+                            { opacity: 1, transform: 'none' },
+                        ],
+                        { duration: 700, delay: 120 + i * 80, fill: 'both', easing: 'cubic-bezier(0.3, 1.5, 0.5, 1)' }
+                    );
+                });
+
+                [wmRef.current, mWmRef.current].forEach((el) => {
+                    safeAnimate(
+                        el,
+                        [
+                            { opacity: 0, transform: 'translateY(60px)', clipPath: 'inset(100% 0 0 0)' },
+                            { opacity: 1, transform: 'none', clipPath: 'inset(0)' },
+                        ],
+                        { duration: 1100, delay: 260, fill: 'both', easing: DEFAULT_EASE }
+                    );
+                });
+
+                [scriptRef.current, mScriptRef.current].forEach((el) => {
+                    safeAnimate(
+                        el,
+                        [
+                            { opacity: 0, clipPath: 'inset(0 100% 0 0)' },
+                            { opacity: 1, clipPath: 'inset(0)' },
+                        ],
+                        { duration: 900, delay: 1050, fill: 'both', easing: 'cubic-bezier(0.5, 0, 0.3, 1)' }
+                    );
+                });
+
+                [badgeRef.current, mBadgeBoxRef.current].forEach((el) => {
+                    safeAnimate(
+                        el,
+                        [
+                            { opacity: 0, transform: 'translateY(-120%) rotate(8deg)', offset: 0 },
+                            { opacity: 1, transform: 'translateY(0) rotate(-3deg)', offset: 0.6 },
+                            { opacity: 1, transform: 'rotate(1.6deg)', offset: 0.8 },
+                            { opacity: 1, transform: 'rotate(0deg)', offset: 1 },
+                        ],
+                        { duration: 1500, delay: 700, fill: 'both', easing: DEFAULT_EASE }
+                    );
+                });
+
+                safeAnimate(
+                    hintRef.current,
+                    [{ opacity: 0 }, { opacity: 0.85 }],
+                    { duration: 600, delay: 1800, fill: 'both', easing: DEFAULT_EASE }
+                );
+
+                scheduleTimer(startBadgeSway, 2220);
+            });
+        };
+
+        const plateLoadPromise = new Promise((resolve) => {
+            const el = plateRef.current;
+            if (!el || el.complete) {
+                resolve();
+                return;
+            }
+            el.addEventListener('load', resolve, { once: true });
+            el.addEventListener('error', resolve, { once: true });
+        });
+        const fontsPromise = document.fonts?.ready || Promise.resolve();
+        const capTimeout = new Promise((resolve) => setTimeout(resolve, 2500));
+
+        Promise.race([Promise.all([plateLoadPromise, fontsPromise]), capTimeout]).then(runEntrance);
+        const failsafeId = window.setTimeout(runEntrance, 4000);
+        return () => clearTimeout(failsafeId);
+    }, [safeAnimate, scheduleTimer, startBadgeSway]);
+
+    // Auto-cycle Ken-Burns reel frames inside active project laptop view (Cases 02-04)
+    useEffect(() => {
+        if (activeMode !== 'case' || activeCaseIdx === 0) return undefined;
+        if (stateRef.current.reducedMotion) return undefined;
+        const id = window.setInterval(() => {
+            setReelFrameTick((n) => n + 1);
+        }, 3800);
+        return () => clearInterval(id);
+    }, [activeMode, activeCaseIdx]);
+
+    // Capture wheel, touch, and keyboard navigation globally on /contact unless composer modal is open
+    useEffect(() => {
+        const isModalOpen = composerOpenRefSync;
+
+        const onWheel = (e) => {
+            if (isModalOpen) return;
+            e.preventDefault();
+            const now = performance.now();
+            const st = stateRef.current;
+            if (st.busy || now < st.wheelLockUntil) return;
+            if (Math.abs(e.deltaY) < 18) return;
+            st.wheelLockUntil = now + 900;
+
+            if (e.deltaY > 0) {
+                if (st.mode === 'hero') toCase();
+                else handleNextCase();
+            } else if (st.mode === 'case') {
+                handlePrevCase();
+            }
+        };
+
+        const onTouchStart = (e) => {
+            if (isModalOpen || !e.touches[0]) return;
+            stateRef.current.touchY = e.touches[0].clientY;
+            stateRef.current.touchX = e.touches[0].clientX;
+        };
+
+        const onTouchEnd = (e) => {
+            if (isModalOpen || !e.changedTouches[0]) return;
+            const st = stateRef.current;
+            if (st.touchY === null || st.touchX === null || st.busy) return;
+            const dy = st.touchY - e.changedTouches[0].clientY;
+            const dx = st.touchX - e.changedTouches[0].clientX;
+            st.touchY = null;
+            st.touchX = null;
+
+            if (Math.abs(dy) >= 40 && Math.abs(dy) >= Math.abs(dx)) {
+                if (dy > 0) {
+                    if (st.mode === 'hero') toCase();
+                    else handleNextCase();
+                } else if (st.mode === 'case') {
+                    handlePrevCase();
+                }
+            } else if (st.mode === 'case' && Math.abs(dx) >= 40) {
+                if (dx > 0) handleNextCase();
+                else handlePrevCase();
+            }
+        };
+
+        const onKeyDown = (e) => {
+            if (isModalOpen) return;
+            const tag = document.activeElement?.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+            const st = stateRef.current;
+            if (st.busy) return;
+
+            if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
+                e.preventDefault();
+                if (st.mode === 'hero') toCase();
+                else handleNextCase();
+            } else if (e.key === 'ArrowRight' && st.mode === 'case') {
+                e.preventDefault();
+                handleNextCase();
+            } else if ((e.key === 'ArrowUp' || e.key === 'PageUp') && st.mode === 'case') {
+                e.preventDefault();
+                handlePrevCase();
+            } else if (e.key === 'ArrowLeft' && st.mode === 'case') {
+                e.preventDefault();
+                handlePrevCase();
+            } else if (e.key === 'Escape' && st.mode === 'case') {
+                e.preventDefault();
+                toHero();
+            }
+        };
+
+        window.addEventListener('wheel', onWheel, { passive: false });
+        window.addEventListener('touchstart', onTouchStart, { passive: true });
+        window.addEventListener('touchend', onTouchEnd, { passive: true });
+        window.addEventListener('keydown', onKeyDown);
+
+        return () => {
+            window.removeEventListener('wheel', onWheel);
+            window.removeEventListener('touchstart', onTouchStart);
+            window.removeEventListener('touchend', onTouchEnd);
+            window.removeEventListener('keydown', onKeyDown);
+        };
+    }, [composerOpenRefSync, handleNextCase, handlePrevCase, toCase, toHero]);
 
     useEffect(() => () => clearTimeout(copyTimerRef.current), []);
 
     const closeComposer = useCallback(() => {
         setComposerOpen(false);
+        setComposerOpenRefSync(false);
         requestAnimationFrame(() => triggerBtnRef.current?.focus());
+    }, []);
+
+    const openComposer = useCallback((e) => {
+        e?.preventDefault?.();
+        setComposerOpen(true);
+        setComposerOpenRefSync(true);
     }, []);
 
     useEffect(() => {
@@ -136,7 +956,8 @@ const Contact = () => {
         }
     }, [composerOpen, status]);
 
-    const handleCopyEmail = async () => {
+    const handleCopyEmail = async (e) => {
+        e?.preventDefault?.();
         try {
             await navigator.clipboard.writeText(email);
             setCopied(true);
@@ -149,9 +970,7 @@ const Contact = () => {
 
     const validate = () => {
         const errs = {};
-        if (!formData.name.trim()) {
-            errs.name = 'Name is required.';
-        }
+        if (!formData.name.trim()) errs.name = 'Name is required.';
         if (!formData.email.trim()) {
             errs.email = 'Email address is required.';
         } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
@@ -211,8 +1030,7 @@ const Contact = () => {
                 setStatus('error');
                 setErrorMessage(data.message || 'Submission failed. Please verify your Web3Forms key and connection.');
             }
-        } catch (err) {
-            console.error('Submission error:', err);
+        } catch {
             setStatus('error');
             setErrorMessage('Network error while sending message. Please try again or email directly.');
         }
@@ -224,105 +1042,362 @@ const Contact = () => {
         setErrors({});
     };
 
+    const currentCase = CONTACT_CASES[activeCaseIdx] || CONTACT_CASES[0];
+
     return (
-        <div className="contact-stage">
-            {/* Full-Bleed Portal Video Plate + Edge/Bottom Fades */}
-            <div className="contact-plate" aria-hidden="true">
-                <video
-                    ref={videoRef}
-                    className="contact-plate-video"
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                    preload="auto"
+        <div ref={stageRef} className="contact-dive-stage">
+            {/* Scaled 1440x810 Photographic Stage */}
+            <div ref={frameRef} className="contact-frame d-fade">
+                <img
+                    ref={plateRef}
+                    src={vivaswanPlateImg}
+                    alt="Vivaswan Shetty in burgundy studio holding brick phone and silver laptop"
+                    className="contact-frame-plate contact-masked"
+                    decoding="async"
+                />
+
+                {/* Giant Hero Wordmark Behind Subject */}
+                <svg
+                    ref={wmRef}
+                    className="contact-wm contact-frame-wm"
+                    viewBox="0 0 1440 260"
+                    preserveAspectRatio="none"
                     aria-hidden="true"
                 >
-                    <source src={CONTACT_PORTAL_VIDEO_URL} type="video/mp4" />
-                </video>
+                    <defs>
+                        <linearGradient id="ct-wm-grad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stopColor="#ffffff" stopOpacity="1" />
+                            <stop offset="0.5" stopColor="#f8ece4" stopOpacity="0.9" />
+                            <stop offset="1" stopColor="#ead3c1" stopOpacity="0.28" />
+                        </linearGradient>
+                    </defs>
+                    <text
+                        x="14"
+                        y="214"
+                        textLength="1412"
+                        lengthAdjust="spacingAndGlyphs"
+                        fill="url(#ct-wm-grad)"
+                    >
+                        VIVASWAN
+                    </text>
+                </svg>
+
+                {/* Crisp Pixel-Aligned Subject Cutout Over Wordmark */}
+                <img
+                    ref={cutRef}
+                    src={vivaswanCutoutImg}
+                    alt=""
+                    className="contact-frame-cut"
+                    aria-hidden="true"
+                    decoding="async"
+                />
+
+                {/* Hanging Lanyard Badge */}
+                <div ref={badgeRef} className="contact-badge" aria-hidden="true">
+                    <LanyardBadgeContent onHoverSwing={handleBadgeHover} />
+                </div>
+
+                {/* Handwritten Script Over Wordmark */}
+                <div ref={scriptRef} className="contact-script" aria-hidden="true">
+                    get-in-touch
+                </div>
+
+                {/* Centered Case Silver Laptop Plate */}
+                <img
+                    ref={casePlateRef}
+                    src={CONTACT_DIVE_ASSETS.casePlate}
+                    alt="Silver laptop displaying interactive portfolio channels and work"
+                    className="contact-frame-caseplate contact-masked"
+                    decoding="async"
+                />
+
+                {/* Laptop Screen Viewport (894.4 x 604.7) */}
+                <div ref={screenRef} className="contact-screen">
+                    <div ref={flashRef} className="contact-screen-flash" aria-hidden="true" />
+
+                    {CONTACT_CASES.map((item, idx) => {
+                        if (item.kind === 'interactive') {
+                            return (
+                                <div
+                                    key={item.id}
+                                    ref={(el) => {
+                                        layerRefs.current[idx] = el;
+                                    }}
+                                    className={`contact-screen-layer${activeCaseIdx === idx ? ' interactive' : ''}`}
+                                >
+                                    <div className="contact-terminal-box">
+                                        <div>
+                                            <div className="contact-terminal-status">
+                                                <span className="contact-terminal-dot" />
+                                                <span>OPEN FOR 2026 PROJECTS · BENGALURU, IN</span>
+                                            </div>
+                                            <h3 className="contact-terminal-headline">
+                                                Let&apos;s Architect
+                                                <br />
+                                                What Comes Next.
+                                            </h3>
+                                            <p className="contact-terminal-sub">
+                                                Production web platforms, offline-first mobile apps, and AI systems — direct reply within 24 hours.
+                                            </p>
+                                            <div className="contact-terminal-ctas">
+                                                <button
+                                                    type="button"
+                                                    className="contact-terminal-primary"
+                                                    onClick={openComposer}
+                                                >
+                                                    <span>Send Message</span>
+                                                    <ArrowUpRight size={17} />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="contact-terminal-secondary"
+                                                    onClick={handleCopyEmail}
+                                                >
+                                                    {copied ? <Check size={15} /> : <Copy size={15} />}
+                                                    <span>{copied ? 'Copied Email!' : email}</span>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <nav className="contact-terminal-channels" aria-label="Direct contact channels">
+                                            <a href={github} target="_blank" rel="noreferrer" className="contact-terminal-channel">
+                                                <GitHubGlyph />
+                                                <span>GitHub</span>
+                                            </a>
+                                            <a href={linkedin} target="_blank" rel="noreferrer" className="contact-terminal-channel">
+                                                <LinkedInGlyph />
+                                                <span>LinkedIn</span>
+                                            </a>
+                                            <a href={x || 'https://x.com/vivaswanshetty'} target="_blank" rel="noreferrer" className="contact-terminal-channel">
+                                                <XGlyph />
+                                                <span>X / Twitter</span>
+                                            </a>
+                                            <a href={`mailto:${email}`} className="contact-terminal-channel">
+                                                <MailGlyph />
+                                                <span>Direct Mail</span>
+                                            </a>
+                                        </nav>
+                                    </div>
+                                </div>
+                            );
+                        }
+
+                        const shots = reelMedia[item.id] || [];
+                        const activeShotIdx = shots.length > 0 ? reelFrameTick % shots.length : 0;
+
+                        return (
+                            <div
+                                key={item.id}
+                                ref={(el) => {
+                                    layerRefs.current[idx] = el;
+                                }}
+                                className="contact-screen-layer"
+                            >
+                                <div className="contact-reel-stage">
+                                    <div className="contact-reel-frame">
+                                        {shots.map((shot, sIdx) => (
+                                            <img
+                                                key={shot.title}
+                                                src={shot.src}
+                                                alt={shot.title}
+                                                className={`contact-reel-img${sIdx === activeShotIdx ? ' is-active' : ''}`}
+                                                decoding="async"
+                                            />
+                                        ))}
+                                        <div className="contact-reel-hud">
+                                            <span>{item.badgeText}</span>
+                                            <Link to={item.routeLabel} className="contact-reel-link">
+                                                <span>Open Case Study</span>
+                                                <ArrowUpRight size={13} />
+                                            </Link>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+
+                {/* Click screen to step next on showcase reel slides (02-04) */}
+                <button
+                    type="button"
+                    aria-label="Advance to next showcase"
+                    className={`contact-screen-hit${activeMode === 'case' && activeCaseIdx > 0 ? ' active' : ''}`}
+                    onClick={handleNextCase}
+                />
             </div>
 
-            {/* Primary Left-Anchored Editorial Composition */}
-            <section className="contact-hero" aria-label="Contact overview">
-                <h1 className="contact-headline">
-                    <span>Let&apos;s Architect</span>
-                    <span>
-                        What Comes Next<em className="contact-accent-dot">.</em>
-                    </span>
-                </h1>
+            {/* Viewport-Pinned Interactive Chrome (.contact-ui) */}
+            <div className="contact-ui">
+                {/* Mobile Only Fixed Hero Overlay */}
+                <div className="contact-m-only" aria-hidden="true">
+                    <div ref={mBadgeBoxRef} className="contact-m-badge">
+                        <div ref={mBadgeInnerRef} className="contact-badge">
+                            <LanyardBadgeContent hitInteractive={false} />
+                        </div>
+                    </div>
+                    <svg ref={mWmRef} className="contact-m-wm" viewBox="0 0 1440 240">
+                        <defs>
+                            <linearGradient id="ct-m-wm-grad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0" stopColor="#ffffff" stopOpacity="1" />
+                                <stop offset="0.5" stopColor="#f8ece4" stopOpacity="0.9" />
+                                <stop offset="1" stopColor="#ead3c1" stopOpacity="0.3" />
+                            </linearGradient>
+                        </defs>
+                        <text
+                            x="10"
+                            y="210"
+                            textLength="1420"
+                            lengthAdjust="spacingAndGlyphs"
+                            fill="url(#ct-m-wm-grad)"
+                        >
+                            VIVASWAN
+                        </text>
+                    </svg>
+                    <div ref={mScriptRef} className="contact-m-script">
+                        get-in-touch
+                    </div>
+                </div>
 
-                <p className="contact-sub">
-                    <span>Open for production software, mobile apps, and AI systems,</span>
-                    <span>shipping from Bengaluru with a 24h direct response.</span>
-                </p>
-
-                <div className="contact-actions">
+                {/* Corner Nav Tags (adapted safely around global Navbar) */}
+                <div className="contact-tag-group contact-tag-group-left">
                     <button
-                        ref={triggerBtnRef}
+                        ref={(el) => {
+                            tagRefs.current[0] = el;
+                        }}
                         type="button"
-                        className="contact-pill contact-pill-cta"
-                        onClick={() => setComposerOpen(true)}
+                        className="contact-tag"
+                        onClick={() => {
+                            if (activeMode === 'case') toHero();
+                            else navigate('/');
+                        }}
                     >
-                        <span>Send Message</span>
+                        my studio
                     </button>
-
-                    <a
-                        href={`https://mail.google.com/mail/?view=cm&fs=1&to=${email}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="contact-ghost"
+                    <button
+                        ref={(el) => {
+                            tagRefs.current[1] = el;
+                        }}
+                        type="button"
+                        className="contact-tag"
+                        onClick={() => {
+                            if (activeMode === 'hero') toCase(1);
+                            else handleNextCase();
+                        }}
                     >
-                        Email Directly
+                        portfolio
+                    </button>
+                </div>
+
+                <div className="contact-tag-group contact-tag-group-right">
+                    <a
+                        ref={(el) => {
+                            tagRefs.current[2] = el;
+                        }}
+                        href="#contacts"
+                        className="contact-tag"
+                        onClick={(e) => {
+                            e.preventDefault();
+                            if (activeMode === 'hero') toCase(0);
+                            else if (activeCaseIdx !== 0) swapTo(0);
+                            else handleCopyEmail(e);
+                        }}
+                    >
+                        {copied ? 'email copied' : 'contacts'}
+                    </a>
+                    <a
+                        ref={(el) => {
+                            tagRefs.current[3] = el;
+                            triggerBtnRef.current = el;
+                        }}
+                        href="#discuss"
+                        className="contact-tag"
+                        onClick={openComposer}
+                    >
+                        discuss a project
                     </a>
                 </div>
-            </section>
 
-            {/* Bottom Monochrome Channel Strip Sitting Inside #050505 Fade */}
-            <nav className="contact-logos" aria-label="Direct contact platforms">
-                <a
-                    href={github}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="contact-lg"
-                    aria-label="GitHub profile"
+                {/* Centre Case Logo (eases back to Hero) */}
+                <button
+                    type="button"
+                    className="contact-centre-logo"
+                    onClick={toHero}
+                    aria-label="Return to contact studio hero"
                 >
-                    <GitHubGlyph />
-                    <span>GitHub</span>
-                </a>
+                    VIVASWAN
+                </button>
 
-                <a
-                    href={linkedin}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="contact-lg"
-                    aria-label="LinkedIn profile"
+                {/* Scroll Drip Hint */}
+                <div ref={hintRef} className="contact-hint" aria-hidden="true">
+                    <span className="contact-hint-line" />
+                    <span>scroll into the work</span>
+                </div>
+
+                {/* Punched Paper Ticket Card (Top Right in Case Mode) */}
+                <article ref={ticketRef} className="contact-ticket" aria-live="polite">
+                    <span className="contact-ticket-hole h-tl" aria-hidden="true" />
+                    <span className="contact-ticket-hole h-tr" aria-hidden="true" />
+                    <span className="contact-ticket-hole h-bl" aria-hidden="true" />
+                    <span className="contact-ticket-hole h-br" aria-hidden="true" />
+                    <h2>{currentCase.ticketTitle}</h2>
+                    <div className="contact-ticket-rows">
+                        {currentCase.rows.map((row) => (
+                            <div key={row} className="contact-ticket-row">
+                                {row}
+                            </div>
+                        ))}
+                    </div>
+                </article>
+
+                {/* Case Description Block */}
+                <aside className="contact-desc" aria-live="polite">
+                    <div ref={descKRef} className="contact-desc-k">
+                        {currentCase.keyLine}
+                    </div>
+                    <p ref={descPRef}>{currentCase.description}</p>
+                    <div ref={descNumRef} className="contact-desc-num">
+                        {currentCase.num}
+                    </div>
+                </aside>
+
+                {/* Prev / Next Case Buttons */}
+                <button
+                    type="button"
+                    className={`contact-nav-case prev${activeCaseIdx === 0 ? ' dim' : ''}`}
+                    onClick={handlePrevCase}
+                    aria-label={activeCaseIdx === 0 ? 'Return to studio hero' : 'Previous case'}
                 >
-                    <LinkedInGlyph />
-                    <span>LinkedIn</span>
-                </a>
+                    <span className="contact-nav-circle" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M19 12H5M11 6l-6 6 6 6" />
+                        </svg>
+                    </span>
+                    <span className="contact-nav-label">
+                        previous <br />
+                        case
+                    </span>
+                </button>
 
-                <a
-                    href={x || 'https://x.com/vivaswanshetty'}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="contact-lg"
-                    aria-label="X / Twitter profile"
+                <button
+                    type="button"
+                    className="contact-nav-case next"
+                    onClick={handleNextCase}
+                    aria-label="Next case"
                 >
-                    <XGlyph />
-                    <span>X / Twitter</span>
-                </a>
+                    <span className="contact-nav-circle" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M5 12h14M13 6l6 6-6 6" />
+                        </svg>
+                    </span>
+                    <span className="contact-nav-label">
+                        next <br />
+                        case
+                    </span>
+                </button>
+            </div>
 
-                <a
-                    href={`mailto:${email}`}
-                    className="contact-lg"
-                    aria-label={`Send email to ${email}`}
-                >
-                    <MailGlyph />
-                    <span>Direct Mail</span>
-                </a>
-            </nav>
-
-            {/* Minimal Composer Overlay Triggered by Primary White Pill CTA (portaled above navbar/drone) */}
+            {/* Minimal Obsidian Message Composer Overlay */}
             {composerOpen &&
                 typeof document !== 'undefined' &&
                 createPortal(
