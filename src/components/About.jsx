@@ -383,7 +383,7 @@ const About = () => {
                         <div className="about-portrait-media">
                             <img src={portraitImg} alt="Vivaswan Shetty" loading="lazy" />
                             <div className="about-portrait-vignette" />
-                            <span className="about-portrait-tag">BMSCE · CS&amp;E &apos;28</span>
+                            <span className="about-portrait-tag">BMSCE · CSE &apos;28</span>
                         </div>
                         <div className="about-portrait-caption">
                             <strong>Vivaswan Shetty</strong>
