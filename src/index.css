@@ -10158,11 +10158,11 @@ body.skills-gallery-route {
   transform: scale(1.04);
 }
 
-/* Right Hint Block — positioned clearly above bottom baseline with high-contrast obsidian backing */
+/* Right Hint Block — anchored cleanly above bottom-right controls on desktop */
 .skills-hint {
   position: fixed;
   right: calc(27 * var(--sk-u));
-  bottom: calc(214 * var(--sk-u));
+  bottom: calc(82 * var(--sk-u));
   text-align: right;
   font-family: var(--font-tech), 'Space Grotesk', sans-serif;
   font-size: max(11px, calc(11 * var(--sk-u)));
@@ -10180,11 +10180,11 @@ body.skills-gallery-route {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
-/* Right Mode Toggle + Stack Brief Trigger */
+/* Right Mode Toggle + Stack Brief Trigger — aligned flush with bottom-left caption baseline */
 .skills-right-controls {
   position: fixed;
   right: calc(27 * var(--sk-u));
-  bottom: calc(158 * var(--sk-u));
+  bottom: calc(30 * var(--sk-u));
   display: flex;
   align-items: center;
   gap: calc(10 * var(--sk-u));
