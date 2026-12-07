@@ -15,6 +15,7 @@ import {
     MapPin,
 } from 'lucide-react';
 import { portfolioData } from '../data/portfolioData';
+import { LiquidGlass } from './ui/LiquidGlass';
 import medfindImg from '../assets/medfind.webp';
 import rvToursImg from '../assets/rv-tours.webp';
 import conqueroneImg from '../assets/conquerone.webp';
@@ -762,11 +763,21 @@ const Resume = () => {
                     </div>
 
                     {/* 7. Left "Full-Stack Architect." Quick Dossier Action Block */}
-                    <button
-                        ref={buildRef}
+                    <LiquidGlass
+                        as="button"
+                        onNode={(el) => {
+                            buildRef.current = el;
+                        }}
                         id="resume-build"
                         type="button"
-                        className="resume-layer resume-build-btn"
+                        className="resume-layer resume-build-btn lg-glass-btn"
+                        radius={14}
+                        bevelDepth={10}
+                        scale={24}
+                        aberration={4}
+                        frost={0.28}
+                        tint={0.28}
+                        tintRgb="8 10 16"
                         onClick={() => jumpToChapter('dossier')}
                         aria-label="Jump to full Curriculum Vitae details"
                     >
@@ -784,7 +795,7 @@ const Resume = () => {
                             Architect.
                             <small className="resume-build-sub">View Full CV</small>
                         </span>
-                    </button>
+                    </LiquidGlass>
 
                     {/* 8. Right 4-Line Architectural Bio Paragraph */}
                     <p ref={paraRef} id="resume-para" className="resume-layer">
@@ -849,27 +860,51 @@ const Resume = () => {
                         aria-label="Resume chapter navigation"
                     >
                         <div className="resume-guide-chapters">
-                            <button
+                            <LiquidGlass
+                                as="button"
                                 type="button"
-                                className={`resume-guide-step${guidePhase === 1 ? ' is-active' : ''}`}
+                                className={`resume-guide-step lg-glass-btn${guidePhase === 1 ? ' is-active' : ''}`}
+                                radius={999}
+                                bevelDepth={8}
+                                scale={18}
+                                aberration={3}
+                                frost={0.24}
+                                tint={guidePhase === 1 ? 0 : 0.22}
+                                tintRgb="8 10 16"
                                 onClick={() => jumpToChapter('skyline')}
                             >
                                 01 Skyline
-                            </button>
-                            <button
+                            </LiquidGlass>
+                            <LiquidGlass
+                                as="button"
                                 type="button"
-                                className={`resume-guide-step${guidePhase === 2 || guidePhase === 3 ? ' is-active' : ''}`}
+                                className={`resume-guide-step lg-glass-btn${guidePhase === 2 || guidePhase === 3 ? ' is-active' : ''}`}
+                                radius={999}
+                                bevelDepth={8}
+                                scale={18}
+                                aberration={3}
+                                frost={0.24}
+                                tint={guidePhase === 2 || guidePhase === 3 ? 0 : 0.22}
+                                tintRgb="8 10 16"
                                 onClick={() => jumpToChapter('cards')}
                             >
                                 02 Roles
-                            </button>
-                            <button
+                            </LiquidGlass>
+                            <LiquidGlass
+                                as="button"
                                 type="button"
-                                className="resume-guide-step is-cv"
+                                className="resume-guide-step is-cv lg-glass-btn"
+                                radius={999}
+                                bevelDepth={8}
+                                scale={18}
+                                aberration={3}
+                                frost={0.24}
+                                tint={0.24}
+                                tintRgb="8 10 16"
                                 onClick={() => jumpToChapter('dossier')}
                             >
                                 03 Full CV <ChevronDown size={11} />
-                            </button>
+                            </LiquidGlass>
                         </div>
 
                         <div className="resume-guide-hint-row">

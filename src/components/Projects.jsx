@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, ExternalLink, Github, Layers, LayoutGrid, Search, X } from 'lucide-react';
+import { LiquidGlass } from './ui/LiquidGlass';
 import portraitImg from '../assets/vivaswan_portrait.webp';
 import { portfolioData } from '../data/portfolioData';
 import { PROJECTS_SPHERE_ITEMS } from '../data/projectSphereItems';
@@ -1013,21 +1014,37 @@ const Projects = () => {
             {/* Bottom-Right Colophon + Flat Grid Toggle Shortcut */}
             <div className="colophon chrome">
                 <span className="colophon-label">Engineering Archive 2026</span>
-                <button
+                <LiquidGlass
+                    as="button"
                     type="button"
-                    className="colophon-grid-shortcut"
+                    className="colophon-grid-shortcut lg-glass-btn"
+                    radius={999}
+                    bevelDepth={10}
+                    scale={24}
+                    aberration={4}
+                    frost={0.28}
+                    tint={0.28}
+                    tintRgb="10 12 18"
                     onClick={() => toggleGrid(!gridOpen)}
                 >
                     <LayoutGrid size={13} />
                     <span>{gridOpen ? 'Sphere View' : 'Grid View'}</span>
-                </button>
+                </LiquidGlass>
             </div>
 
             {/* Interactive Zoom Spotlight HUD (lets zoom inspect front card or dive straight into Overview Grid) */}
             {spotlightIdx >= 0 && PROJECTS_SPHERE_ITEMS[spotlightIdx] && (
-                <button
+                <LiquidGlass
+                    as="button"
                     type="button"
-                    className="projects-zoom-hud"
+                    className="projects-zoom-hud lg-glass-btn"
+                    radius={999}
+                    bevelDepth={10}
+                    scale={26}
+                    aberration={4}
+                    frost={0.28}
+                    tint={0.3}
+                    tintRgb="8 12 22"
                     onClick={() =>
                         openLightbox(
                             spotlightIdx,
@@ -1037,7 +1054,7 @@ const Projects = () => {
                     }
                 >
                     Inspect {PROJECTS_SPHERE_ITEMS[spotlightIdx].projectTitle} · <span>Keep scrolling for Grid ↓</span>
-                </button>
+                </LiquidGlass>
             )}
 
             {/* Bottom-Center Drag / Scroll Cue */}
@@ -1070,14 +1087,22 @@ const Projects = () => {
                             { key: 'Mobile Apps', label: 'Mobile Apps' },
                             { key: 'Full-Stack Web', label: 'Full-Stack Web' },
                         ].map((tab) => (
-                            <button
+                            <LiquidGlass
+                                as="button"
                                 key={tab.key}
                                 type="button"
-                                className={`projects-grid-filter-btn${gridFilter === tab.key ? ' active' : ''}`}
+                                className={`projects-grid-filter-btn lg-glass-btn${gridFilter === tab.key ? ' active' : ''}`}
+                                radius={999}
+                                bevelDepth={9}
+                                scale={22}
+                                aberration={4}
+                                frost={0.26}
+                                tint={gridFilter === tab.key ? 0 : 0.24}
+                                tintRgb="10 12 18"
                                 onClick={() => setGridFilter(tab.key)}
                             >
                                 {tab.label}
-                            </button>
+                            </LiquidGlass>
                         ))}
                     </div>
 
@@ -1220,10 +1245,21 @@ const Projects = () => {
                                             <Layers size={14} />
                                             <span>{project.metrics ? project.metrics[0].val : 'Case Study'}</span>
                                         </span>
-                                        <Link to={`/projects/${project.slug}`} className="projects-overview-cta">
+                                        <LiquidGlass
+                                            as={Link}
+                                            to={`/projects/${project.slug}`}
+                                            className="projects-overview-cta lg-glass-btn"
+                                            radius={999}
+                                            bevelDepth={9}
+                                            scale={22}
+                                            aberration={4}
+                                            frost={0.26}
+                                            tint={0.24}
+                                            tintRgb="10 12 18"
+                                        >
                                             <span>Explore Case Study</span>
                                             <ArrowRight size={13} />
-                                        </Link>
+                                        </LiquidGlass>
                                     </div>
                                 </div>
                             </article>
@@ -1255,17 +1291,27 @@ const Projects = () => {
                                         <span className="lit-kicker">
                                             {litState.item.projectTitle} · {litState.item.category}
                                         </span>
-                                        <button
-                                            ref={litCloseRef}
+                                        <LiquidGlass
+                                            as="button"
+                                            onNode={(el) => {
+                                                litCloseRef.current = el;
+                                            }}
                                             type="button"
-                                            className="lit-close"
+                                            className="lit-close lg-glass-btn"
                                             data-close
+                                            radius={999}
+                                            bevelDepth={9}
+                                            scale={20}
+                                            aberration={3}
+                                            frost={0.26}
+                                            tint={0.26}
+                                            tintRgb="10 12 18"
                                             onClick={closeLightbox}
                                             aria-label="Close expanded view"
                                         >
                                             <span>Close</span>
                                             <X size={14} />
-                                        </button>
+                                        </LiquidGlass>
                                     </div>
 
                                     <div className={`shot${litState.item.tall ? ' tall-shot' : ''}`}>
@@ -1291,26 +1337,42 @@ const Projects = () => {
                                                     <ArrowRight size={13} />
                                                 </Link>
                                                 {litState.item.repo && (
-                                                    <a
+                                                    <LiquidGlass
+                                                        as="a"
                                                         href={litState.item.repo}
                                                         target="_blank"
                                                         rel="noreferrer"
-                                                        className="lit-ext-btn"
+                                                        className="lit-ext-btn lg-glass-btn"
+                                                        radius={999}
+                                                        bevelDepth={9}
+                                                        scale={20}
+                                                        aberration={3}
+                                                        frost={0.26}
+                                                        tint={0.24}
+                                                        tintRgb="10 12 18"
                                                     >
                                                         <Github size={13} />
                                                         <span>Code</span>
-                                                    </a>
+                                                    </LiquidGlass>
                                                 )}
                                                 {litState.item.liveUrl && litState.item.liveUrl !== '/' && (
-                                                    <a
+                                                    <LiquidGlass
+                                                        as="a"
                                                         href={litState.item.liveUrl}
                                                         target="_blank"
                                                         rel="noreferrer"
-                                                        className="lit-ext-btn"
+                                                        className="lit-ext-btn lg-glass-btn"
+                                                        radius={999}
+                                                        bevelDepth={9}
+                                                        scale={20}
+                                                        aberration={3}
+                                                        frost={0.26}
+                                                        tint={0.24}
+                                                        tintRgb="10 12 18"
                                                     >
                                                         <ExternalLink size={13} />
                                                         <span>Live</span>
-                                                    </a>
+                                                    </LiquidGlass>
                                                 )}
                                             </div>
                                         </div>

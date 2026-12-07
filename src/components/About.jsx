@@ -577,9 +577,20 @@ const About = () => {
                                 <span>Explore Projects</span>
                                 <ArrowRight size={15} />
                             </Link>
-                            <Link to="/contact" className="about-btn-secondary">
+                            <LiquidGlass
+                                as={Link}
+                                to="/contact"
+                                className="about-btn-secondary lg-glass-btn"
+                                radius={999}
+                                bevelDepth={10}
+                                scale={26}
+                                aberration={4}
+                                frost={0.28}
+                                tint={0.26}
+                                tintRgb="8 10 16"
+                            >
                                 <span>Let&apos;s Talk</span>
-                            </Link>
+                            </LiquidGlass>
                         </div>
                     </LiquidGlass>
                 </Motion.section>

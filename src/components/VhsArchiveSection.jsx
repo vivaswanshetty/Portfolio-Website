@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { ExternalLink } from 'lucide-react';
+import { LiquidGlass } from './ui/LiquidGlass';
 import { buildVhsArchiveAtlas } from '../utils/vhsArchiveAtlas';
 import { lockViewportScroll } from '../utils/scrollLock';
 import {
@@ -1070,17 +1071,27 @@ const VhsArchiveSection = () => {
             </div>
 
             {/* Play / Open Ring Anchored to Active Cover Corner */}
-            <button
-                ref={playRef}
+            <LiquidGlass
+                as="button"
+                onNode={(el) => {
+                    playRef.current = el;
+                }}
                 type="button"
-                className="vhs-play-ring"
+                className="vhs-play-ring lg-glass-btn"
+                radius={999}
+                bevelDepth={7}
+                scale={16}
+                aberration={3}
+                frost={0.22}
+                tint={0.28}
+                tintRgb="11 13 21"
                 onClick={openDetailSheet}
                 aria-label="Open tape dossier"
             >
                 <svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true">
                     <polygon points="1,1 11,7 1,13" fill="currentColor" />
                 </svg>
-            </button>
+            </LiquidGlass>
 
             {/* Caption Under Active Cover + Side Navigation Arrows */}
             <div className="vhs-caption">
@@ -1259,26 +1270,42 @@ const VhsArchiveSection = () => {
                                                 }}
                                                 className="vhs-detail-line vhs-detail-actions"
                                             >
-                                                <button
+                                                <LiquidGlass
+                                                    as="button"
                                                     type="button"
-                                                    className="vhs-detail-cta"
+                                                    className="vhs-detail-cta lg-glass-btn-crimson"
+                                                    radius={4}
+                                                    bevelDepth={9}
+                                                    scale={22}
+                                                    aberration={4}
+                                                    frost={0.25}
+                                                    tint={0.22}
+                                                    tintRgb="239 68 68"
                                                     onClick={() =>
                                                         closeDetailSheet(() => navigate(detailItem.route))
                                                     }
                                                 >
                                                     INSPECT BUILD / 詳細を見る
-                                                </button>
+                                                </LiquidGlass>
                                                 {detailItem.externalUrl && (
-                                                    <a
+                                                    <LiquidGlass
+                                                        as="a"
                                                         href={detailItem.externalUrl}
                                                         target="_blank"
                                                         rel="noreferrer"
-                                                        className="vhs-detail-ext"
+                                                        className="vhs-detail-ext lg-glass-btn"
+                                                        radius={4}
+                                                        bevelDepth={9}
+                                                        scale={20}
+                                                        aberration={3}
+                                                        frost={0.26}
+                                                        tint={0.26}
+                                                        tintRgb="8 10 16"
                                                         aria-label={`Open ${detailItem.title} external deployment`}
                                                     >
                                                         <ExternalLink size={15} />
                                                         <span>LIVE LINK</span>
-                                                    </a>
+                                                    </LiquidGlass>
                                                 )}
                                             </div>
                                         </div>

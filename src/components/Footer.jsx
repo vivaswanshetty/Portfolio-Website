@@ -8,6 +8,7 @@ import { portfolioData } from '../data/portfolioData';
 import { useToast } from '../context/useToast';
 import vLogo from '../assets/logos/v-logo.webp';
 import MagneticWrapper from './MagneticWrapper';
+import { LiquidGlass } from './ui/LiquidGlass';
 
 const XIcon = ({ size = 15, color = 'currentColor' }) => (
     <svg viewBox="0 0 24 24" width={size} height={size} fill={color} style={{ display: 'inline-block', verticalAlign: 'middle' }}>
@@ -200,16 +201,24 @@ const Footer = () => {
                             >
                                 {contact.email}
                             </a>
-                            <button
+                            <LiquidGlass
+                                as="button"
                                 type="button"
                                 onClick={handleCopyEmail}
-                                className={`footer-copy-chip${copied ? ' copied' : ''}`}
+                                className={`footer-copy-chip lg-glass-btn${copied ? ' copied' : ''}`}
+                                radius={7}
+                                bevelDepth={7}
+                                scale={16}
+                                aberration={3}
+                                frost={0.22}
+                                tint={0.22}
+                                tintRgb="10 12 18"
                                 aria-label="Copy email address"
                                 title="Copy email address"
                             >
                                 {copied ? <CheckCheck size={12} /> : <Copy size={12} />}
                                 <span>{copied ? 'Copied' : 'Copy'}</span>
-                            </button>
+                            </LiquidGlass>
                         </div>
 
                         <div className="footer-location-line">
@@ -219,17 +228,25 @@ const Footer = () => {
 
                         <div className="footer-social-grid">
                             {socialLinks.map((social) => (
-                                <a
+                                <LiquidGlass
+                                    as="a"
                                     key={social.label}
                                     href={social.href}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="editorial-social-btn"
+                                    className="editorial-social-btn lg-glass-btn"
+                                    radius={999}
+                                    bevelDepth={8}
+                                    scale={18}
+                                    aberration={3}
+                                    frost={0.24}
+                                    tint={0.24}
+                                    tintRgb="10 12 18"
                                     title={social.label}
                                     aria-label={social.label}
                                 >
                                     <social.icon size={16} />
-                                </a>
+                                </LiquidGlass>
                             ))}
                         </div>
                     </div>
@@ -241,15 +258,23 @@ const Footer = () => {
                         © {currentYear} <strong>Vivaswan Shetty</strong> · Crafted with React 19 &amp; Vite.
                     </p>
 
-                    <button
+                    <LiquidGlass
+                        as="button"
                         type="button"
                         onClick={scrollToTop}
-                        className="footer-top-btn"
+                        className="footer-top-btn lg-glass-btn"
+                        radius={999}
+                        bevelDepth={9}
+                        scale={22}
+                        aberration={4}
+                        frost={0.26}
+                        tint={0.24}
+                        tintRgb="10 12 18"
                         title="Scroll back to top"
                     >
                         <span>BACK TO TOP</span>
                         <ArrowUp size={13} />
-                    </button>
+                    </LiquidGlass>
                 </div>
 
                 {/* Oversized Subtle Architectural Studio Wordmark */}

@@ -10,6 +10,7 @@ import { portfolioData } from '../data/portfolioData';
 import { projectScreenshots } from '../data/projectScreenshots';
 import { lockViewportScroll } from '../utils/scrollLock';
 import MagneticWrapper from './MagneticWrapper';
+import { LiquidGlass } from './ui/LiquidGlass';
 
 const ProjectDetail = () => {
     const { slug } = useParams();
@@ -154,9 +155,22 @@ const ProjectDetail = () => {
                     marginBottom: '3rem'
                 }}
             >
-                <Link to="/projects" state={{ fromCaseStudy: true }} className="editorial-btn-secondary" style={{ fontSize: '0.78rem' }}>
+                <LiquidGlass
+                    as={Link}
+                    to="/projects"
+                    state={{ fromCaseStudy: true }}
+                    className="editorial-btn-secondary lg-glass-btn"
+                    radius={999}
+                    bevelDepth={10}
+                    scale={24}
+                    aberration={4}
+                    frost={0.26}
+                    tint={0.24}
+                    tintRgb="10 12 18"
+                    style={{ fontSize: '0.78rem' }}
+                >
                     <ArrowLeft size={14} /> BACK TO ARCHIVE
-                </Link>
+                </LiquidGlass>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', color: 'var(--text-muted)', fontSize: '0.76rem', textTransform: 'uppercase', letterSpacing: '0.12em' }}>
                     <Link to="/projects" style={{ color: 'var(--text-muted)', textDecoration: 'none' }}>Projects</Link>
@@ -235,15 +249,23 @@ const ProjectDetail = () => {
                         </MagneticWrapper>
                     )}
                     {project.repo && (
-                        <a
+                        <LiquidGlass
+                            as="a"
                             href={project.repo}
                             target="_blank"
                             rel="noreferrer"
-                            className="editorial-btn-secondary"
+                            className="editorial-btn-secondary lg-glass-btn"
+                            radius={999}
+                            bevelDepth={10}
+                            scale={26}
+                            aberration={4}
+                            frost={0.28}
+                            tint={0.26}
+                            tintRgb="10 12 18"
                         >
                             <Github size={15} style={{ marginRight: '8px' }} />
                             SOURCE CODE (GITHUB) →
-                        </a>
+                        </LiquidGlass>
                     )}
                 </div>
 
@@ -346,26 +368,35 @@ const ProjectDetail = () => {
                     {screenshotCategories.length > 2 && (
                         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '2.5rem' }}>
                             {screenshotCategories.map(cat => (
-                                <button
+                                <LiquidGlass
+                                    as="button"
+                                    type="button"
                                     key={cat}
                                     onClick={() => setActiveCategory(cat)}
+                                    className={activeCategory === cat ? 'active' : 'lg-glass-btn'}
+                                    radius={999}
+                                    bevelDepth={9}
+                                    scale={20}
+                                    aberration={3}
+                                    frost={0.25}
+                                    tint={activeCategory === cat ? 0 : 0.22}
+                                    tintRgb="10 12 18"
                                     style={{
                                         padding: '0.55rem 1.2rem',
-                                        borderRadius: '9999px',
                                         fontSize: '0.76rem',
                                         fontFamily: 'var(--font-body)',
                                         fontWeight: 700,
                                         textTransform: 'uppercase',
                                         letterSpacing: '0.14em',
-                                        border: activeCategory === cat ? '1px solid #ffffff' : '1px solid rgba(255, 255, 255, 0.12)',
-                                        background: activeCategory === cat ? '#f8fafc' : 'rgba(255, 255, 255, 0.03)',
+                                        border: activeCategory === cat ? '1px solid #ffffff' : '1px solid rgba(255, 255, 255, 0.18)',
+                                        background: activeCategory === cat ? '#f8fafc' : undefined,
                                         color: activeCategory === cat ? '#020617' : 'var(--text-muted)',
                                         cursor: 'pointer',
                                         transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
                                     }}
                                 >
                                     {cat}
-                                </button>
+                                </LiquidGlass>
                             ))}
                         </div>
                     )}
@@ -624,9 +655,18 @@ const ProjectDetail = () => {
                             {/* Floating Prev / Next Controls anchored to viewport outside modal frame */}
                             {screenshots.length > 1 && (
                                 <>
-                                    <button
+                                    <LiquidGlass
+                                        as="button"
                                         type="button"
                                         onClick={handlePrevImage}
+                                        className="lg-glass-btn"
+                                        radius={999}
+                                        bevelDepth={8}
+                                        scale={18}
+                                        aberration={3}
+                                        frost={0.24}
+                                        tint={0.34}
+                                        tintRgb="10 12 18"
                                         style={{
                                             position: 'fixed',
                                             left: '0.85rem',
@@ -638,7 +678,6 @@ const ProjectDetail = () => {
                                             color: '#ffffff',
                                             width: '40px',
                                             height: '40px',
-                                            borderRadius: '50%',
                                             display: 'flex',
                                             alignItems: 'center',
                                             justifyContent: 'center',
@@ -658,10 +697,19 @@ const ProjectDetail = () => {
                                         aria-label="Previous screenshot"
                                     >
                                         <ChevronLeft size={20} />
-                                    </button>
-                                    <button
+                                    </LiquidGlass>
+                                    <LiquidGlass
+                                        as="button"
                                         type="button"
                                         onClick={handleNextImage}
+                                        className="lg-glass-btn"
+                                        radius={999}
+                                        bevelDepth={8}
+                                        scale={18}
+                                        aberration={3}
+                                        frost={0.24}
+                                        tint={0.34}
+                                        tintRgb="10 12 18"
                                         style={{
                                             position: 'fixed',
                                             right: '0.85rem',
@@ -673,7 +721,6 @@ const ProjectDetail = () => {
                                             color: '#ffffff',
                                             width: '40px',
                                             height: '40px',
-                                            borderRadius: '50%',
                                             display: 'flex',
                                             alignItems: 'center',
                                             justifyContent: 'center',
@@ -693,7 +740,7 @@ const ProjectDetail = () => {
                                         aria-label="Next screenshot"
                                     >
                                         <ChevronRight size={20} />
-                                    </button>
+                                    </LiquidGlass>
                                 </>
                             )}
 
@@ -731,16 +778,26 @@ const ProjectDetail = () => {
                                     <span className="editorial-badge" style={{ padding: '0.25rem 0.65rem', fontSize: '0.7rem' }}>
                                         {selectedImage.category}
                                     </span>
-                                    <button
-                                        ref={lightboxCloseRef}
+                                    <LiquidGlass
+                                        as="button"
+                                        onNode={(el) => {
+                                            lightboxCloseRef.current = el;
+                                        }}
                                         type="button"
+                                        className="lg-glass-btn"
+                                        radius={999}
+                                        bevelDepth={9}
+                                        scale={20}
+                                        aberration={3}
+                                        frost={0.24}
+                                        tint={0.28}
+                                        tintRgb="10 12 18"
                                         onClick={() => setSelectedImage(null)}
                                         style={{
                                             display: 'inline-flex',
                                             alignItems: 'center',
                                             gap: '0.4rem',
                                             padding: '0.45rem 0.85rem',
-                                            borderRadius: '9999px',
                                             background: 'rgba(255, 255, 255, 0.08)',
                                             border: '1px solid rgba(255, 255, 255, 0.2)',
                                             color: '#ffffff',
@@ -765,7 +822,7 @@ const ProjectDetail = () => {
                                     >
                                         <span>Close</span>
                                         <X size={15} />
-                                    </button>
+                                    </LiquidGlass>
                                 </div>
 
                                 <div style={{

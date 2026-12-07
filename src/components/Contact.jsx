@@ -5,6 +5,7 @@ import { X, Loader2, CheckCircle2, AlertCircle, RefreshCw, Copy, Check, ArrowUpR
 import { portfolioData } from '../data/portfolioData';
 import { projectScreenshots } from '../data/projectScreenshots';
 import { lockViewportScroll } from '../utils/scrollLock';
+import { LiquidGlass } from './ui/LiquidGlass';
 import vivaswanPlateImg from '../assets/contact/vivaswan-plate.webp';
 import vivaswanCutoutImg from '../assets/contact/vivaswan-cutout.png';
 import vivaswanPortraitImg from '../assets/vivaswan_portrait.webp';
@@ -1334,14 +1335,22 @@ const Contact = () => {
                                                         <span>Send Message</span>
                                                         <ArrowUpRight size={16} />
                                                     </button>
-                                                    <button
+                                                    <LiquidGlass
+                                                        as="button"
                                                         type="button"
-                                                        className="contact-terminal-secondary"
+                                                        className="contact-terminal-secondary lg-glass-btn"
+                                                        radius={999}
+                                                        bevelDepth={9}
+                                                        scale={22}
+                                                        aberration={4}
+                                                        frost={0.26}
+                                                        tint={0.24}
+                                                        tintRgb="8 10 16"
                                                         onClick={handleCopyEmail}
                                                     >
                                                         {copied ? <Check size={14} /> : <Copy size={14} />}
                                                         <span>{copied ? 'Copied Email!' : email}</span>
-                                                    </button>
+                                                    </LiquidGlass>
                                                 </div>
                                             </div>
 
@@ -1367,14 +1376,22 @@ const Contact = () => {
                                                     <span>FEATURED BUILDS</span>
                                                     <div className="contact-term-bento-links">
                                                         {CONTACT_CASES.filter((c) => c.kind === 'reel').map((proj, pIdx) => (
-                                                            <button
+                                                            <LiquidGlass
+                                                                as="button"
                                                                 key={proj.id}
                                                                 type="button"
-                                                                className="contact-term-project-chip"
+                                                                className="contact-term-project-chip lg-glass-btn"
+                                                                radius={999}
+                                                                bevelDepth={8}
+                                                                scale={18}
+                                                                aberration={3}
+                                                                frost={0.24}
+                                                                tint={0.22}
+                                                                tintRgb="8 10 16"
                                                                 onClick={() => swapTo(pIdx + 1)}
                                                             >
                                                                 {proj.ticketTitle === 'SPOTTER' ? 'Spotter Routing' : proj.projectName}
-                                                            </button>
+                                                            </LiquidGlass>
                                                         ))}
                                                     </div>
                                                 </div>
@@ -1497,41 +1514,65 @@ const Contact = () => {
 
                 {/* Corner Nav Tags (adapted safely around global Navbar) */}
                 <div ref={leftTagGroupRef} className="contact-tag-group contact-tag-group-left">
-                    <button
-                        ref={(el) => {
+                    <LiquidGlass
+                        as="button"
+                        onNode={(el) => {
                             tagRefs.current[0] = el;
                         }}
                         type="button"
-                        className="contact-tag"
+                        className="contact-tag lg-glass-btn"
+                        radius={999}
+                        bevelDepth={10}
+                        scale={24}
+                        aberration={4}
+                        frost={0.28}
+                        tint={0.3}
+                        tintRgb="8 10 16"
                         onClick={() => {
                             if (activeMode === 'case') toHero();
                             else navigate('/');
                         }}
                     >
                         my studio
-                    </button>
-                    <button
-                        ref={(el) => {
+                    </LiquidGlass>
+                    <LiquidGlass
+                        as="button"
+                        onNode={(el) => {
                             tagRefs.current[1] = el;
                         }}
                         type="button"
-                        className="contact-tag"
+                        className="contact-tag lg-glass-btn"
+                        radius={999}
+                        bevelDepth={10}
+                        scale={24}
+                        aberration={4}
+                        frost={0.28}
+                        tint={0.3}
+                        tintRgb="8 10 16"
                         onClick={() => {
                             if (activeMode === 'hero') toCase(1);
                             else handleNextCase();
                         }}
                     >
                         portfolio
-                    </button>
+                    </LiquidGlass>
                 </div>
 
                 <div ref={rightTagGroupRef} className="contact-tag-group contact-tag-group-right">
-                    <a
-                        ref={(el) => {
+                    <LiquidGlass
+                        as="a"
+                        onNode={(el) => {
                             tagRefs.current[2] = el;
                         }}
                         href="#contacts"
-                        className="contact-tag"
+                        className="contact-tag lg-glass-btn"
+                        radius={999}
+                        bevelDepth={10}
+                        scale={24}
+                        aberration={4}
+                        frost={0.28}
+                        tint={0.3}
+                        tintRgb="8 10 16"
                         onClick={(e) => {
                             e.preventDefault();
                             if (activeMode === 'hero') toCase(0);
@@ -1540,7 +1581,7 @@ const Contact = () => {
                         }}
                     >
                         {copied ? 'email copied' : 'contacts'}
-                    </a>
+                    </LiquidGlass>
                     <a
                         ref={(el) => {
                             tagRefs.current[3] = el;
@@ -1604,11 +1645,22 @@ const Contact = () => {
                     onClick={handlePrevCase}
                     aria-label={activeCaseIdx === 0 ? 'Return to studio hero' : 'Previous case'}
                 >
-                    <span className="contact-nav-circle" aria-hidden="true">
+                    <LiquidGlass
+                        as="span"
+                        className="contact-nav-circle"
+                        radius={999}
+                        bevelDepth={9}
+                        scale={20}
+                        aberration={4}
+                        frost={0.26}
+                        tint={0.18}
+                        tintRgb="255 255 255"
+                        aria-hidden="true"
+                    >
                         <svg viewBox="0 0 24 24">
                             <path d="M19 12H5M11 6l-6 6 6 6" />
                         </svg>
-                    </span>
+                    </LiquidGlass>
                     <span className="contact-nav-label">
                         previous <br />
                         case
@@ -1679,9 +1731,21 @@ const Contact = () => {
                                             <RefreshCw size={14} />
                                             <span>Send Another</span>
                                         </button>
-                                        <button type="button" className="contact-ghost-inline" onClick={closeComposer}>
+                                        <LiquidGlass
+                                            as="button"
+                                            type="button"
+                                            className="contact-ghost-inline lg-glass-btn"
+                                            radius={999}
+                                            bevelDepth={8}
+                                            scale={18}
+                                            aberration={3}
+                                            frost={0.24}
+                                            tint={0.24}
+                                            tintRgb="8 10 16"
+                                            onClick={closeComposer}
+                                        >
                                             Done
-                                        </button>
+                                        </LiquidGlass>
                                     </div>
                                 </div>
                             ) : (
@@ -1752,14 +1816,22 @@ const Contact = () => {
 
                                     <div className="contact-modal-foot">
                                         <div className="contact-modal-direct">
-                                            <button
+                                            <LiquidGlass
+                                                as="button"
                                                 type="button"
-                                                className="contact-copy-btn"
+                                                className="contact-copy-btn lg-glass-btn"
+                                                radius={999}
+                                                bevelDepth={8}
+                                                scale={18}
+                                                aberration={3}
+                                                frost={0.24}
+                                                tint={0.24}
+                                                tintRgb="8 10 16"
                                                 onClick={handleCopyEmail}
                                             >
                                                 {copied ? <Check size={13} /> : <Copy size={13} />}
                                                 <span>{copied ? 'Copied email' : email}</span>
-                                            </button>
+                                            </LiquidGlass>
                                             <a
                                                 href={`https://mail.google.com/mail/?view=cm&fs=1&to=${email}`}
                                                 target="_blank"

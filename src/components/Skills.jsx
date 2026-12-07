@@ -14,6 +14,7 @@ import {
     X,
 } from 'lucide-react';
 import { SKILLS_GALLERY_ITEMS, SKILLS_FRAME_STYLES } from '../data/skillsGalleryData';
+import { LiquidGlass } from './ui/LiquidGlass';
 import {
     ROOM,
     SMALL_SCREEN_MEDIA_QUERY,
@@ -1239,22 +1240,38 @@ const Skills = () => {
             >
                 {/* Left Corridor Step Arrows */}
                 <div className="skills-arrows" aria-label="Corridor step navigation">
-                    <button
+                    <LiquidGlass
+                        as="button"
                         type="button"
-                        className="skills-arrow-btn"
+                        className="skills-arrow-btn lg-glass-btn"
+                        radius={999}
+                        bevelDepth={8}
+                        scale={18}
+                        aberration={3}
+                        frost={0.24}
+                        tint={0.26}
+                        tintRgb="6 7 9"
                         aria-label="Step to previous capability"
                         onClick={() => handleStepSlot(-1)}
                     >
                         <ArrowLeft size={18} strokeWidth={1.6} />
-                    </button>
-                    <button
+                    </LiquidGlass>
+                    <LiquidGlass
+                        as="button"
                         type="button"
-                        className="skills-arrow-btn"
+                        className="skills-arrow-btn lg-glass-btn"
+                        radius={999}
+                        bevelDepth={8}
+                        scale={18}
+                        aberration={3}
+                        frost={0.24}
+                        tint={0.26}
+                        tintRgb="6 7 9"
                         aria-label="Step to next capability"
                         onClick={() => handleStepSlot(1)}
                     >
                         <ArrowRight size={18} strokeWidth={1.6} />
-                    </button>
+                    </LiquidGlass>
                 </div>
 
                 {/* Right Walk / Focus Micro Hint */}
@@ -1273,9 +1290,17 @@ const Skills = () => {
 
                 {/* Right Mode Toggle + Stack Brief Trigger */}
                 <div className="skills-right-controls">
-                    <button
+                    <LiquidGlass
+                        as="button"
                         type="button"
-                        className={`skills-stack-trigger${totalShortlistCount > 0 ? ' has-items' : ''}`}
+                        className={`skills-stack-trigger lg-glass-btn${totalShortlistCount > 0 ? ' has-items' : ''}`}
+                        radius={999}
+                        bevelDepth={10}
+                        scale={24}
+                        aberration={4}
+                        frost={0.28}
+                        tint={0.32}
+                        tintRgb="6 7 11"
                         onClick={() => setDrawerOpen(true)}
                         aria-label={`Open stack shortlist drawer (${totalShortlistCount} items)`}
                     >
@@ -1283,7 +1308,7 @@ const Skills = () => {
                         <span className={`skills-stack-badge${totalShortlistCount > 0 ? ' show' : ''}`}>
                             {totalShortlistCount}
                         </span>
-                    </button>
+                    </LiquidGlass>
 
                     <div className="skills-toggle" role="tablist" aria-label="View mode">
                         <button
@@ -1400,9 +1425,17 @@ const Skills = () => {
                             </button>
 
                             <div className="skills-subbar-actions">
-                                <button
+                                <LiquidGlass
+                                    as="button"
                                     type="button"
-                                    className="skills-subbar-btn"
+                                    className="skills-subbar-btn lg-glass-btn"
+                                    radius={999}
+                                    bevelDepth={9}
+                                    scale={20}
+                                    aberration={3}
+                                    frost={0.26}
+                                    tint={0.28}
+                                    tintRgb="8 10 16"
                                     onClick={() => {
                                         if (detailsTimerRef.current) {
                                             clearTimeout(detailsTimerRef.current);
@@ -1422,17 +1455,25 @@ const Skills = () => {
                                     }}
                                 >
                                     ALL 9 SKILLS
-                                </button>
-                                <button
+                                </LiquidGlass>
+                                <LiquidGlass
+                                    as="button"
                                     type="button"
-                                    className="skills-subbar-btn"
+                                    className="skills-subbar-btn lg-glass-btn"
+                                    radius={999}
+                                    bevelDepth={9}
+                                    scale={20}
+                                    aberration={3}
+                                    frost={0.26}
+                                    tint={0.28}
+                                    tintRgb="8 10 16"
                                     onClick={() => setDrawerOpen(true)}
                                 >
                                     <span>STACK</span>
                                     {totalShortlistCount > 0 && (
                                         <span className="skills-stack-badge show">{totalShortlistCount}</span>
                                     )}
-                                </button>
+                                </LiquidGlass>
                             </div>
                         </div>
 
@@ -1722,14 +1763,22 @@ const Skills = () => {
                     <div className="skills-list-toolbar">
                         <div className="skills-list-filters">
                             {['All', 'Frontend & 3D', 'Backend & AI', 'Systems & Cloud'].map((cat) => (
-                                <button
+                                <LiquidGlass
+                                    as="button"
                                     key={cat}
                                     type="button"
-                                    className={`skills-list-filter${listCategory === cat ? ' active' : ''}`}
+                                    className={`skills-list-filter lg-glass-btn${listCategory === cat ? ' active' : ''}`}
+                                    radius={999}
+                                    bevelDepth={9}
+                                    scale={20}
+                                    aberration={3}
+                                    frost={0.26}
+                                    tint={listCategory === cat ? 0 : 0.24}
+                                    tintRgb="8 10 16"
                                     onClick={() => setListCategory(cat)}
                                 >
                                     {cat}
-                                </button>
+                                </LiquidGlass>
                             ))}
                         </div>
 

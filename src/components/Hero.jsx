@@ -1185,10 +1185,21 @@ const StatementManifestoSection = () => {
 
                 <div className="home-manifesto-cta-wrap">
                     <MagnetContainer strength={3.5}>
-                        <Link to="/about" className="home-magnetic-cta">
+                        <LiquidGlass
+                            as={Link}
+                            to="/about"
+                            className="home-magnetic-cta lg-glass-btn-crimson"
+                            radius={999}
+                            bevelDepth={11}
+                            scale={28}
+                            aberration={4}
+                            frost={0.25}
+                            tint={0.26}
+                            tintRgb="190 18 60"
+                        >
                             <span>Enter Night Valley · About Me</span>
                             <ArrowRight size={15} />
-                        </Link>
+                        </LiquidGlass>
                     </MagnetContainer>
                 </div>
             </div>

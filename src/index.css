@@ -11693,10 +11693,67 @@ body.skills-gallery-route {
   background-color: #0a0c12;
 }
 
-/* Enhance refractive transmission on Obsidian portfolio surfaces when SVG displacement is active */
+/* Enhance refractive transmission on Obsidian portfolio surfaces & Liquid Glass buttons when SVG displacement is active */
 .lg-surface[data-refract="true"].about-glass-card,
 .lg-surface[data-refract="true"].editorial-quicklink-card {
   background: linear-gradient(145deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.015) 100%), rgba(10, 12, 18, 0.56);
+}
+
+.lg-surface.lg-glass-btn.editorial-btn-secondary {
+  padding: 0.72rem 1.4rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%), rgba(10, 12, 18, 0.48);
+  text-decoration: none;
+}
+
+.lg-surface.lg-glass-btn.editorial-btn-secondary::after {
+  display: none;
+}
+
+.lg-surface.lg-glass-btn.editorial-btn-secondary:hover {
+  border-color: rgba(239, 68, 68, 0.72);
+  background: rgba(239, 68, 68, 0.22);
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+.lg-surface[data-refract="true"].lg-glass-btn:not(:hover):not(.active):not(.is-active):not(.copied) {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 48%, rgba(255, 255, 255, 0.07) 100%),
+    rgba(8, 10, 16, 0.34);
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 10px 26px -6px rgba(0, 0, 0, 0.55),
+    inset 0 1px 1.2px rgba(255, 255, 255, 0.38),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.1);
+}
+
+.lg-surface[data-refract="true"].lg-glass-btn-crimson:not(:hover) {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.02) 55%),
+    linear-gradient(135deg, rgba(24, 6, 13, 0.72) 0%, rgba(190, 18, 60, 0.58) 52%, rgba(239, 68, 68, 0.54) 100%);
+  border-color: rgba(255, 255, 255, 0.38);
+  box-shadow:
+    0 12px 32px rgba(239, 68, 68, 0.32),
+    inset 0 1px 1.2px rgba(255, 255, 255, 0.42),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.12);
+}
+
+.lg-surface[data-refract="true"].contact-tag:not(:hover) {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 48%, rgba(255, 255, 255, 0.07) 100%),
+    rgba(8, 10, 16, 0.32);
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 10px 26px -6px rgba(0, 0, 0, 0.52),
+    inset 0 1px 1.2px rgba(255, 255, 255, 0.38),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.1);
+}
+
+.lg-surface[data-refract="true"].contact-nav-circle {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.12) 100%);
+  box-shadow: 0 8px 20px rgba(58, 10, 20, 0.14), inset 0 1px 1px rgba(255, 255, 255, 0.65);
 }
 
 /* ==========================================================================

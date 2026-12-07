@@ -3,6 +3,7 @@ import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { ShieldCheck, Check, ArrowRight } from 'lucide-react';
 import { useIntro } from '../context/useIntro';
+import { LiquidGlass } from './ui/LiquidGlass';
 
 const GA_MEASUREMENT_ID = 'G-Y6XFCPCSG0';
 const CONSENT_KEY = 'vivaswan_privacy_consent';
@@ -101,13 +102,21 @@ export const CookieBanner = () => {
                                 PRIVACY <ArrowRight size={11} />
                             </Link>
 
-                            <button
+                            <LiquidGlass
+                                as="button"
                                 type="button"
                                 onClick={handleDecline}
-                                className="cookie-banner-btn-decline"
+                                className="cookie-banner-btn-decline lg-glass-btn"
+                                radius={999}
+                                bevelDepth={8}
+                                scale={18}
+                                aberration={3}
+                                frost={0.24}
+                                tint={0.24}
+                                tintRgb="10 12 18"
                             >
                                 ESSENTIAL
-                            </button>
+                            </LiquidGlass>
 
                             <button
                                 type="button"
