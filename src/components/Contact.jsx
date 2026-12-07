@@ -184,13 +184,32 @@ const Contact = () => {
         }
     }, []);
 
-    const safeAnimate = useCallback((el, keyframes, opts) => {
-        if (!el || typeof el.animate !== 'function') return null;
+    const cancelAnimations = (el) => {
+        if (!el || typeof el.getAnimations !== 'function') return;
+        el.getAnimations().forEach((a) => a.cancel());
+    };
+
+    const safeAnimate = useCallback((el, keyframes, opts, finalStyles = null) => {
+        if (!el || typeof el.animate !== 'function') {
+            if (el && finalStyles) Object.assign(el.style, finalStyles);
+            return null;
+        }
+        if (opts?.composite !== 'add') {
+            cancelAnimations(el);
+        }
         const duration = stateRef.current.reducedMotion ? 0 : (opts.duration ?? 300);
         const delay = stateRef.current.reducedMotion ? 0 : (opts.delay ?? 0);
         try {
-            return el.animate(keyframes, { ...opts, duration, delay });
+            const anim = el.animate(keyframes, { ...opts, duration, delay });
+            if (finalStyles) {
+                anim.onfinish = () => {
+                    Object.assign(el.style, finalStyles);
+                    anim.cancel();
+                };
+            }
+            return anim;
         } catch {
+            if (finalStyles) Object.assign(el.style, finalStyles);
             return null;
         }
     }, []);
@@ -287,7 +306,6 @@ const Contact = () => {
             const dur = first ? 800 : 680;
             const delay = first ? 150 : 0;
             if (ticketRef.current) {
-                ticketRef.current.getAnimations().forEach((a) => a.cancel());
                 safeAnimate(
                     ticketRef.current,
                     [
@@ -295,13 +313,13 @@ const Contact = () => {
                         { opacity: 1, transform: 'translateY(6px) rotate(1.2deg)', offset: 0.7 },
                         { opacity: 1, transform: 'none', offset: 1 },
                     ],
-                    { duration: dur, delay, fill: 'both', easing: DEFAULT_EASE }
+                    { duration: dur, delay, fill: 'both', easing: DEFAULT_EASE },
+                    { opacity: '1', transform: '' }
                 );
             }
             const descEls = [descKRef.current, descPRef.current, descNumRef.current];
             descEls.forEach((el, k) => {
                 if (!el) return;
-                el.getAnimations().forEach((a) => a.cancel());
                 safeAnimate(
                     el,
                     [
@@ -313,7 +331,8 @@ const Contact = () => {
                         delay: (first ? 250 : 80) + k * 70,
                         fill: 'both',
                         easing: DEFAULT_EASE,
-                    }
+                    },
+                    { opacity: '1', transform: '' }
                 );
             });
         },
@@ -321,29 +340,29 @@ const Contact = () => {
     );
 
     const animateCaseOut = useCallback(() => {
-        if (ticketRef.current) {
-            ticketRef.current.getAnimations().forEach((a) => a.cancel());
-            safeAnimate(
-                ticketRef.current,
-                [
-                    { opacity: 1, transform: 'none' },
-                    { opacity: 0, transform: 'translateY(-40px) rotate(4deg)' },
-                ],
-                { duration: 380, fill: 'both', easing: OUT_EASE }
-            );
-        }
-        [descKRef.current, descPRef.current, descNumRef.current].forEach((el, k) => {
-            if (!el) return;
-            el.getAnimations().forEach((a) => a.cancel());
-            safeAnimate(
-                el,
-                [
-                    { opacity: 1, transform: 'none' },
-                    { opacity: 0, transform: 'translateY(-10px)' },
-                ],
-                { duration: 300, delay: k * 40, fill: 'both', easing: OUT_EASE }
-            );
-        });
+            if (ticketRef.current) {
+                safeAnimate(
+                    ticketRef.current,
+                    [
+                        { opacity: 1, transform: 'none' },
+                        { opacity: 0, transform: 'translateY(-40px) rotate(4deg)' },
+                    ],
+                    { duration: 380, fill: 'both', easing: OUT_EASE },
+                    { opacity: '0', transform: '' }
+                );
+            }
+            [descKRef.current, descPRef.current, descNumRef.current].forEach((el, k) => {
+                if (!el) return;
+                safeAnimate(
+                    el,
+                    [
+                        { opacity: 1, transform: 'none' },
+                        { opacity: 0, transform: 'translateY(-10px)' },
+                    ],
+                    { duration: 300, delay: k * 40, fill: 'both', easing: OUT_EASE },
+                    { opacity: '0', transform: '' }
+                );
+            });
     }, [safeAnimate]);
 
     const arriveCase = useCallback(
@@ -355,21 +374,39 @@ const Contact = () => {
             setActiveCaseIdx(idx);
             document.body.classList.add('is-case');
 
-            if (plateRef.current) plateRef.current.style.visibility = 'hidden';
-            if (cutRef.current) cutRef.current.style.opacity = '0';
-            if (casePlateRef.current) casePlateRef.current.style.opacity = '1';
-            if (screenRef.current) screenRef.current.style.opacity = '1';
+            if (plateRef.current) {
+                cancelAnimations(plateRef.current);
+                plateRef.current.style.visibility = 'hidden';
+                plateRef.current.style.transform = 'none';
+                plateRef.current.style.filter = 'none';
+            }
+            if (cutRef.current) {
+                cancelAnimations(cutRef.current);
+                cutRef.current.style.opacity = '0';
+                cutRef.current.style.transform = 'none';
+            }
+            if (casePlateRef.current) {
+                cancelAnimations(casePlateRef.current);
+                casePlateRef.current.style.opacity = '1';
+                casePlateRef.current.style.transform = 'none';
+                casePlateRef.current.style.filter = 'none';
+            }
+            if (screenRef.current) {
+                cancelAnimations(screenRef.current);
+                screenRef.current.style.opacity = '1';
+            }
 
             // Screen wake flash (0 -> 0.55 -> 0 over 600ms)
             safeAnimate(
                 flashRef.current,
                 [{ opacity: 0 }, { opacity: 0.55, offset: 0.35 }, { opacity: 0 }],
-                { duration: 600, fill: 'both', easing: 'ease-out' }
+                { duration: 600, fill: 'both', easing: 'ease-out' },
+                { opacity: '0' }
             );
 
             layerRefs.current.forEach((el, i) => {
                 if (!el) return;
-                el.getAnimations().forEach((a) => a.cancel());
+                cancelAnimations(el);
                 if (i === idx) {
                     safeAnimate(
                         el,
@@ -377,10 +414,12 @@ const Contact = () => {
                             { opacity: 0, transform: 'scale(1.06)' },
                             { opacity: 1, transform: 'scale(1)' },
                         ],
-                        { duration: 700, fill: 'both', easing: DEFAULT_EASE }
+                        { duration: 700, fill: 'both', easing: DEFAULT_EASE },
+                        { opacity: '1', transform: 'none' }
                     );
                 } else {
                     el.style.opacity = '0';
+                    el.style.transform = 'none';
                 }
             });
 
@@ -407,11 +446,17 @@ const Contact = () => {
                     { opacity: 1, transform: 'none' },
                     { opacity: 0, transform: 'translateY(-40px)' },
                 ],
-                { duration: 380, fill: 'both', easing: OUT_EASE }
+                { duration: 380, fill: 'both', easing: OUT_EASE },
+                { opacity: '0', transform: 'none' }
             );
         });
         [scriptRef.current, mScriptRef.current].forEach((el) => {
-            safeAnimate(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'both', easing: OUT_EASE });
+            safeAnimate(
+                el,
+                [{ opacity: 1 }, { opacity: 0 }],
+                { duration: 380, fill: 'both', easing: OUT_EASE },
+                { opacity: '0' }
+            );
         });
         safeAnimate(
             badgeRef.current,
@@ -419,7 +464,8 @@ const Contact = () => {
                 { opacity: 1, transform: 'none' },
                 { opacity: 0, transform: 'translateY(-110%) rotate(-6deg)' },
             ],
-            { duration: 380, fill: 'both', easing: OUT_EASE }
+            { duration: 380, fill: 'both', easing: OUT_EASE },
+            { opacity: '0', transform: 'none' }
         );
         safeAnimate(
             mBadgeBoxRef.current,
@@ -427,35 +473,35 @@ const Contact = () => {
                 { opacity: 1, transform: 'none' },
                 { opacity: 0, transform: 'translateY(-110%) rotate(-6deg)' },
             ],
-            { duration: 380, fill: 'both', easing: OUT_EASE }
+            { duration: 380, fill: 'both', easing: OUT_EASE },
+            { opacity: '0', transform: 'none' }
         );
     }, [safeAnimate]);
 
     const runHeroIn = useCallback(() => {
         [wmRef.current, mWmRef.current].forEach((el) => {
-            el?.getAnimations().forEach((a) => a.cancel());
             safeAnimate(
                 el,
                 [
                     { opacity: 0, transform: 'translateY(40px)' },
                     { opacity: 1, transform: 'none' },
                 ],
-                { duration: 700, fill: 'both', easing: DEFAULT_EASE }
+                { duration: 700, fill: 'both', easing: DEFAULT_EASE },
+                { opacity: '1', transform: '', clipPath: 'none' }
             );
         });
         [scriptRef.current, mScriptRef.current].forEach((el) => {
-            el?.getAnimations().forEach((a) => a.cancel());
             safeAnimate(
                 el,
                 [
                     { opacity: 0, clipPath: 'inset(0 100% 0 0)' },
                     { opacity: 1, clipPath: 'inset(0)' },
                 ],
-                { duration: 700, delay: 250, fill: 'both', easing: DEFAULT_EASE }
+                { duration: 700, delay: 250, fill: 'both', easing: DEFAULT_EASE },
+                { opacity: '1', transform: '', clipPath: 'none' }
             );
         });
         [badgeRef.current, mBadgeBoxRef.current].forEach((el) => {
-            el?.getAnimations().forEach((a) => a.cancel());
             safeAnimate(
                 el,
                 [
@@ -463,7 +509,8 @@ const Contact = () => {
                     { opacity: 1, transform: 'translateY(0) rotate(-2deg)', offset: 0.7 },
                     { opacity: 1, transform: 'rotate(0deg)', offset: 1 },
                 ],
-                { duration: 1100, fill: 'both', easing: DEFAULT_EASE }
+                { duration: 1100, fill: 'both', easing: DEFAULT_EASE },
+                { opacity: '1', transform: '' }
             );
         });
         scheduleTimer(startBadgeSway, 1120);
@@ -485,10 +532,33 @@ const Contact = () => {
             const cut = cutRef.current;
             const cPlate = casePlateRef.current;
 
+            if (plate) {
+                cancelAnimations(plate);
+                plate.style.visibility = 'visible';
+                plate.style.opacity = '1';
+                plate.style.transform = 'none';
+                plate.style.filter = 'none';
+            }
+            if (cut) {
+                cancelAnimations(cut);
+                cut.style.opacity = '1';
+                cut.style.transform = 'none';
+            }
+            if (cPlate) {
+                cancelAnimations(cPlate);
+                cPlate.style.opacity = '0';
+                cPlate.style.transform = 'scale(0.86)';
+                cPlate.style.filter = 'none';
+            }
+            if (screenRef.current) {
+                cancelAnimations(screenRef.current);
+                screenRef.current.style.opacity = '0';
+            }
+
             if (st.reducedMotion) {
                 placeFrame('case');
                 if (cPlate) {
-                    cPlate.getAnimations().forEach((a) => a.cancel());
+                    cPlate.style.transform = 'none';
                     cPlate.style.opacity = '1';
                 }
                 arriveCase(targetIdx, true);
@@ -505,7 +575,7 @@ const Contact = () => {
             if (plate) plate.style.transformOrigin = `${ox} ${oy}`;
             if (cut) cut.style.transformOrigin = `${ox} ${oy}`;
 
-            safeAnimate(cut, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'both', easing: 'ease-out' });
+            safeAnimate(cut, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'both', easing: 'ease-out' }, { opacity: '0' });
 
             // Synchronized 5.2s-equivalent speed curve finishing optical dive in ~1.75s
             let simTime = 0;
@@ -520,7 +590,6 @@ const Contact = () => {
                 simTime += dt * rate;
                 const nextP = Math.min(1, simTime / BASE_DURATION);
 
-                // Smooth ease across Vivaswan's laptop push-in -> square-on laptop crossfade
                 const ease = nextP < 0.5 ? 2 * nextP * nextP : 1 - Math.pow(-2 * nextP + 2, 2) / 2;
                 const zoomScale = 1 + ease * 2.55;
 
@@ -543,7 +612,6 @@ const Contact = () => {
                         plate.style.visibility = 'hidden';
                     }
                     if (cPlate) {
-                        cPlate.getAnimations().forEach((a) => a.cancel());
                         cPlate.style.transform = 'none';
                         cPlate.style.opacity = '1';
                     }
@@ -565,9 +633,17 @@ const Contact = () => {
 
         animateCaseOut();
         layerRefs.current.forEach((el) => {
-            if (el) el.style.opacity = '0';
+            if (!el) return;
+            cancelAnimations(el);
+            el.style.opacity = '0';
+            el.style.transform = 'none';
         });
-        safeAnimate(screenRef.current, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'both', easing: OUT_EASE });
+        safeAnimate(
+            screenRef.current,
+            [{ opacity: 1 }, { opacity: 0 }],
+            { duration: 300, fill: 'both', easing: OUT_EASE },
+            { opacity: '0' }
+        );
 
         st.mode = 'hero';
         setActiveMode('hero');
@@ -580,31 +656,35 @@ const Contact = () => {
         if (plateRef.current) {
             plateRef.current.style.visibility = 'visible';
             plateRef.current.style.opacity = '1';
-            plateRef.current.getAnimations().forEach((a) => a.cancel());
             safeAnimate(
                 plateRef.current,
                 [
                     { transform: 'scale(1.12)', filter: 'blur(8px)' },
                     { transform: 'scale(1)', filter: 'blur(0px)' },
                 ],
-                { duration: 900, fill: 'both', easing: DEFAULT_EASE }
+                { duration: 900, fill: 'both', easing: DEFAULT_EASE },
+                { transform: 'none', filter: 'none', opacity: '1' }
             );
         }
 
         if (cutRef.current) {
-            cutRef.current.getAnimations().forEach((a) => a.cancel());
-            safeAnimate(cutRef.current, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 150, fill: 'both', easing: DEFAULT_EASE });
+            safeAnimate(
+                cutRef.current,
+                [{ opacity: 0 }, { opacity: 1 }],
+                { duration: 700, delay: 150, fill: 'both', easing: DEFAULT_EASE },
+                { opacity: '1', transform: 'none' }
+            );
         }
 
         if (casePlateRef.current) {
-            casePlateRef.current.getAnimations().forEach((a) => a.cancel());
             safeAnimate(
                 casePlateRef.current,
                 [
                     { opacity: 1, filter: 'blur(0px)' },
                     { opacity: 0, filter: 'blur(12px)' },
                 ],
-                { duration: 800, fill: 'both', easing: 'cubic-bezier(0.65, 0, 0.35, 1)' }
+                { duration: 800, fill: 'both', easing: 'cubic-bezier(0.65, 0, 0.35, 1)' },
+                { opacity: '0', filter: 'none', transform: 'none' }
             );
         }
 
@@ -631,7 +711,12 @@ const Contact = () => {
 
             animateCaseOut();
             const prevLayer = layerRefs.current[prevIdx];
-            safeAnimate(prevLayer, [{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: 'both', easing: OUT_EASE });
+            safeAnimate(
+                prevLayer,
+                [{ opacity: 1 }, { opacity: 0 }],
+                { duration: 350, fill: 'both', easing: OUT_EASE },
+                { opacity: '0', transform: 'none' }
+            );
 
             scheduleTimer(() => {
                 if (prevLayer) prevLayer.style.opacity = '0';
@@ -642,19 +727,20 @@ const Contact = () => {
                 safeAnimate(
                     flashRef.current,
                     [{ opacity: 0 }, { opacity: 0.35, offset: 0.4 }, { opacity: 0 }],
-                    { duration: 420, fill: 'both', easing: 'ease-out' }
+                    { duration: 420, fill: 'both', easing: 'ease-out' },
+                    { opacity: '0' }
                 );
 
                 const nextLayer = layerRefs.current[wrapped];
                 if (nextLayer) {
-                    nextLayer.getAnimations().forEach((a) => a.cancel());
                     safeAnimate(
                         nextLayer,
                         [
                             { opacity: 0, transform: 'scale(1.04)' },
                             { opacity: 1, transform: 'scale(1)' },
                         ],
-                        { duration: 500, fill: 'both', easing: DEFAULT_EASE }
+                        { duration: 500, fill: 'both', easing: DEFAULT_EASE },
+                        { opacity: '1', transform: 'none' }
                     );
                 }
 
@@ -732,7 +818,8 @@ const Contact = () => {
                             { opacity: 0, transform: 'translateY(-40px) rotate(-4deg)' },
                             { opacity: 1, transform: 'none' },
                         ],
-                        { duration: 700, delay: 120 + i * 80, fill: 'both', easing: 'cubic-bezier(0.3, 1.5, 0.5, 1)' }
+                        { duration: 700, delay: 120 + i * 80, fill: 'both', easing: 'cubic-bezier(0.3, 1.5, 0.5, 1)' },
+                        { opacity: '1', transform: '' }
                     );
                 });
 
@@ -743,7 +830,8 @@ const Contact = () => {
                             { opacity: 0, transform: 'translateY(60px)', clipPath: 'inset(100% 0 0 0)' },
                             { opacity: 1, transform: 'none', clipPath: 'inset(0)' },
                         ],
-                        { duration: 1100, delay: 260, fill: 'both', easing: DEFAULT_EASE }
+                        { duration: 1100, delay: 260, fill: 'both', easing: DEFAULT_EASE },
+                        { opacity: '1', transform: '', clipPath: 'none' }
                     );
                 });
 
@@ -754,7 +842,8 @@ const Contact = () => {
                             { opacity: 0, clipPath: 'inset(0 100% 0 0)' },
                             { opacity: 1, clipPath: 'inset(0)' },
                         ],
-                        { duration: 900, delay: 1050, fill: 'both', easing: 'cubic-bezier(0.5, 0, 0.3, 1)' }
+                        { duration: 900, delay: 1050, fill: 'both', easing: 'cubic-bezier(0.5, 0, 0.3, 1)' },
+                        { opacity: '1', transform: '', clipPath: 'none' }
                     );
                 });
 
@@ -767,14 +856,16 @@ const Contact = () => {
                             { opacity: 1, transform: 'rotate(1.6deg)', offset: 0.8 },
                             { opacity: 1, transform: 'rotate(0deg)', offset: 1 },
                         ],
-                        { duration: 1500, delay: 700, fill: 'both', easing: DEFAULT_EASE }
+                        { duration: 1500, delay: 700, fill: 'both', easing: DEFAULT_EASE },
+                        { opacity: '1', transform: '' }
                     );
                 });
 
                 safeAnimate(
                     hintRef.current,
                     [{ opacity: 0 }, { opacity: 0.85 }],
-                    { duration: 600, delay: 1800, fill: 'both', easing: DEFAULT_EASE }
+                    { duration: 600, delay: 1800, fill: 'both', easing: DEFAULT_EASE },
+                    { opacity: '0.85' }
                 );
 
                 scheduleTimer(startBadgeSway, 2220);

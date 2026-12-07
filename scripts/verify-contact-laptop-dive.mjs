@@ -22,7 +22,7 @@ assert.ok(computeDiveSpeed(1) >= 1.2 && computeDiveSpeed(1) < 1.9);
 
 // 3. Registered mask lengths match hero/case across breakpoints
 assert.deepEqual(getMaskParameters('hero', false), { m0: 0, mt: 0, mb: 0, ms: 0 });
-assert.deepEqual(getMaskParameters('case', false), { m0: 0, mt: 110, mb: 60, ms: 170 });
+assert.deepEqual(getMaskParameters('case', false), { m0: 32, mt: 110, mb: 90, ms: 190 });
 assert.deepEqual(getMaskParameters('hero', true), { m0: 0, mt: 190, mb: 0, ms: 140 });
 assert.deepEqual(getMaskParameters('case', true), { m0: 48, mt: 40, mb: 70, ms: 140 });
 
@@ -36,8 +36,10 @@ assert.ok(deskHero.heroFit.badgeLeft <= 986);
 
 const deskCase = computeFramePose({ mode: 'case', W: 1440, H: 900 });
 assert.equal(deskCase.isMobile, false);
-assert.ok(deskCase.y + 79 * deskCase.s >= 65 * deskCase.u - 1);
-assert.ok(deskCase.y + 762 * deskCase.s <= 900 - 27 * deskCase.u + 1);
+// Laptop bezel top clears dynamic Navbar + Peek Tray (>= 120px) and stays left of Ticket (1088px)
+assert.ok(deskCase.y + 79 * deskCase.s >= 120);
+assert.ok(deskCase.y + 762 * deskCase.s <= 900 - 44 * deskCase.u);
+assert.ok(deskCase.x + 1200 * deskCase.s <= 1088);
 
 // 5. Short desktop viewports keep badge below "N" wordmark baseline (y >= 245) without clipping bottom
 const shortDesk = computeFramePose({ mode: 'hero', W: 1440, H: 620 });

@@ -88,8 +88,8 @@ const DESKTOP_ROUTES = {
         { x: -0.79, y: -0.44, s: 0.78, yaw: 38, pitch: 6, roll: 5 },
     ],
     '/contact': [
-        { x: 0.79, y: 0.52, s: 0.84, yaw: 150, pitch: 6, roll: -5 },
-        { x: 0.80, y: -0.42, s: 0.80, yaw: 128, pitch: 4, roll: -2 },
+        { x: -0.82, y: -0.66, s: 0.72, yaw: 34, pitch: 5, roll: 4 },
+        { x: -0.80, y: -0.58, s: 0.72, yaw: 42, pitch: 4, roll: 2 },
     ],
     projectDetail: [
         { x: -0.79, y: 0.52, s: 0.82, yaw: 42, pitch: 5, roll: 4 },

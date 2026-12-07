@@ -56,7 +56,7 @@ export function getMaskParameters(mode, isMobile) {
             : { m0: 0, mt: 190, mb: 0, ms: 140 };
     }
     return mode === 'case'
-        ? { m0: 0, mt: 110, mb: 60, ms: 170 }
+        ? { m0: 32, mt: 110, mb: 90, ms: 190 }
         : { m0: 0, mt: 0, mb: 0, ms: 0 };
 }
 
@@ -114,14 +114,15 @@ export function computeFramePose({
             };
         }
 
-        // Case mode: whole silver laptop (frame y 79..762) fits between navbar and bottom edge
-        const top = 66 * u;
-        const fit = (H - top - 28 * u) / (762 - 79);
-        const s = fit >= cover ? cover : fit;
-        const y = fit >= cover
-            ? Math.min(0, Math.max(H - FRAME_H * s, top - 79 * s))
-            : top - 79 * fit;
+        // Case mode: scale silver laptop cleanly so it clears dynamic Navbar + Peek Tray (top) and Ticket / Desc (sides)
+        const top = Math.max(122, 126 * u);
+        const bottom = 46 * u;
+        const vertFit = (H - top - bottom) / (762 - 79);
+        const ticketBand = 324 * u + 28 * u + 22 * u;
+        const horizFit = Math.max(0.32, (W / 2 - ticketBand) / 485);
+        const s = Math.min(vertFit, horizFit, 0.88);
         const x = (W - FRAME_W * s) / 2;
+        const y = top - 79 * s + Math.max(0, (H - top - bottom - (762 - 79) * s) * 0.35);
 
         return {
             isMobile: false,
@@ -183,7 +184,7 @@ export const CONTACT_CASES = [
     {
         id: 'connect',
         kind: 'interactive',
-        ticketTitle: 'DIRECT CONNECT',
+        ticketTitle: 'CONNECT HUB',
         rows: ['VIVASWAN SHETTY', 'BENGALURU, IN', '24H RESPONSE'],
         keyLine: '// send transmission',
         description: '— open for full-stack architecture, mobile engines, and spatial webgl builds.',
@@ -193,7 +194,7 @@ export const CONTACT_CASES = [
         id: 'spotter',
         kind: 'reel',
         slug: 'spotter-routing',
-        ticketTitle: 'SPOTTER ROUTE',
+        ticketTitle: 'SPOTTER',
         rows: ['WEATHER-AWARE', 'FREIGHT OPS', '2026'],
         keyLine: '// spotter routing',
         description: '— a weather-aware freight router scoring 448 storm cells across 5 risk tiers.',
@@ -205,7 +206,7 @@ export const CONTACT_CASES = [
         id: 'medfind',
         kind: 'reel',
         slug: 'medfind',
-        ticketTitle: 'MEDFIND OPS',
+        ticketTitle: 'MEDFIND',
         rows: ['PHARMACY GRID', 'HEALTHCARE', '2025'],
         keyLine: '// medfind discovery',
         description: '— a real-time pharmacy inventory platform pairing discovery with confidence decay.',

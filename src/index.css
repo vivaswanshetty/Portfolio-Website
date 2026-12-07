@@ -8435,10 +8435,10 @@ body.contact-dive-route .scroll-progress-indicator {
 }
 
 .contact-frame.d-fade.m-case {
-  --ct-m0: 0px;
+  --ct-m0: 32px;
   --ct-mt: 110px;
-  --ct-mb: 60px;
-  --ct-ms: 170px;
+  --ct-mb: 90px;
+  --ct-ms: 190px;
 }
 
 .contact-frame.m-fade {
@@ -9055,30 +9055,9 @@ body.contact-dive-route .scroll-progress-indicator {
   transform: translateY(calc(1 * var(--cn)));
 }
 
-/* Centre Logo in Case Mode */
+/* Centre Logo hidden when global Dynamic Island Navbar renders above */
 .contact-centre-logo {
-  position: fixed;
-  left: 50%;
-  top: calc(76 * var(--cn));
-  transform: translateX(-50%);
-  background: transparent;
-  border: 0;
-  padding: 0;
-  font-family: 'Inter Tight', sans-serif;
-  font-weight: 600;
-  font-size: calc(17 * var(--cn));
-  letter-spacing: 0.14em;
-  color: var(--logo-ink, #ffffff);
-  opacity: 0;
-  pointer-events: none;
-  cursor: pointer;
-  transition: opacity 0.4s ease;
-  z-index: 22;
-}
-
-body.is-case .contact-centre-logo {
-  opacity: 1;
-  pointer-events: auto;
+  display: none;
 }
 
 /* Scroll Hint + Animated Vertical Drip */
@@ -9091,10 +9070,11 @@ body.is-case .contact-centre-logo {
   align-items: center;
   gap: calc(10 * var(--cn));
   color: var(--hint-ink, #ffffff);
-  font-size: calc(12 * var(--cn));
+  font-family: var(--font-heading), 'Outfit', sans-serif;
+  font-size: calc(11.5 * var(--cn));
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  font-weight: 600;
+  font-weight: 700;
   opacity: 0.85;
   pointer-events: none;
   white-space: nowrap;
@@ -9131,18 +9111,18 @@ body.contact-dive-busy .contact-hint {
   visibility: hidden;
 }
 
-/* Punched Paper Ticket Card (Top Right in Case Mode) */
+/* Punched Paper Ticket Card (Top Right in Case Mode — completely clear right of scaled laptop) */
 .contact-ticket {
   position: fixed;
-  right: calc(32 * var(--cn));
-  top: calc(98 * var(--cn));
-  width: calc(348 * var(--cn));
-  height: calc(182 * var(--cn));
+  right: calc(28 * var(--cn));
+  top: calc(124 * var(--cn));
+  width: calc(324 * var(--cn));
+  height: calc(174 * var(--cn));
   background: #ffffff;
   color: #141615;
-  border-radius: calc(3 * var(--cn));
+  border-radius: calc(4 * var(--cn));
   box-shadow: 0 calc(18 * var(--cn)) calc(40 * var(--cn)) rgba(0, 0, 0, 0.28);
-  padding: calc(26 * var(--cn)) calc(34 * var(--cn)) 0 calc(44 * var(--cn));
+  padding: calc(24 * var(--cn)) calc(32 * var(--cn)) 0 calc(38 * var(--cn));
   transform-origin: 50% 0;
   opacity: 0;
   box-sizing: border-box;
@@ -9156,23 +9136,23 @@ body.is-case .contact-ticket {
 
 .contact-ticket-hole {
   position: absolute;
-  width: calc(21 * var(--cn));
-  height: calc(21 * var(--cn));
+  width: calc(19 * var(--cn));
+  height: calc(19 * var(--cn));
   border-radius: 50%;
   background: var(--stage-800, #821f2d);
   box-shadow: inset 0 calc(2 * var(--cn)) calc(3 * var(--cn)) rgba(0, 0, 0, 0.35);
 }
 
-.contact-ticket-hole.h-tl { left: calc(12 * var(--cn)); top: calc(12 * var(--cn)); }
-.contact-ticket-hole.h-tr { right: calc(12 * var(--cn)); top: calc(12 * var(--cn)); }
-.contact-ticket-hole.h-bl { left: calc(12 * var(--cn)); bottom: calc(12 * var(--cn)); }
-.contact-ticket-hole.h-br { right: calc(12 * var(--cn)); bottom: calc(12 * var(--cn)); }
+.contact-ticket-hole.h-tl { left: calc(11 * var(--cn)); top: calc(11 * var(--cn)); }
+.contact-ticket-hole.h-tr { right: calc(11 * var(--cn)); top: calc(11 * var(--cn)); }
+.contact-ticket-hole.h-bl { left: calc(11 * var(--cn)); bottom: calc(11 * var(--cn)); }
+.contact-ticket-hole.h-br { right: calc(11 * var(--cn)); bottom: calc(11 * var(--cn)); }
 
 .contact-ticket h2 {
   margin: 0;
   font-family: 'Anton', sans-serif;
   font-weight: 400;
-  font-size: calc(50 * var(--cn));
+  font-size: calc(44 * var(--cn));
   line-height: 1;
   letter-spacing: -0.01em;
   white-space: nowrap;
@@ -9186,9 +9166,10 @@ body.is-case .contact-ticket {
 
 .contact-ticket-row {
   text-align: right;
+  font-family: var(--font-heading), 'Outfit', sans-serif;
   font-weight: 700;
-  font-size: calc(12 * var(--cn));
-  letter-spacing: 0.02em;
+  font-size: calc(11.5 * var(--cn));
+  letter-spacing: 0.04em;
   padding: calc(4 * var(--cn)) 0 calc(3 * var(--cn));
   border-bottom: 1.5px dotted #2a2a2a;
   color: #141615;
@@ -9198,31 +9179,34 @@ body.is-case .contact-ticket {
 .contact-desc {
   position: fixed;
   left: calc(28 * var(--cn));
-  top: calc(326 * var(--cn));
-  width: calc(172 * var(--cn));
+  top: calc(304 * var(--cn));
+  width: calc(182 * var(--cn));
   color: var(--desc-ink, #ffffff);
   z-index: 23;
   pointer-events: none;
 }
 
 .contact-desc-k {
+  font-family: var(--font-heading), 'Outfit', sans-serif;
   font-weight: 700;
-  font-size: calc(17 * var(--cn));
-  letter-spacing: -0.02em;
+  font-size: calc(16 * var(--cn));
+  letter-spacing: -0.01em;
   opacity: 0;
 }
 
 .contact-desc p {
   margin: calc(14 * var(--cn)) 0 0;
-  font-size: calc(15 * var(--cn));
-  line-height: 1.36;
+  font-family: var(--font-body), 'Inter', sans-serif;
+  font-size: calc(14.5 * var(--cn));
+  line-height: 1.4;
   font-weight: 500;
   color: color-mix(in srgb, var(--desc-ink, #ffffff) 92%, transparent);
   opacity: 0;
 }
 
 .contact-desc-num {
-  margin-top: calc(22 * var(--cn));
+  margin-top: calc(20 * var(--cn));
+  font-family: var(--font-heading), 'Outfit', sans-serif;
   font-size: calc(12 * var(--cn));
   letter-spacing: 0.16em;
   font-weight: 700;
@@ -9233,7 +9217,7 @@ body.is-case .contact-ticket {
 /* Prev / Next Case Circle Controls */
 .contact-nav-case {
   position: fixed;
-  bottom: calc(150 * var(--cn));
+  bottom: calc(96 * var(--cn));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -9242,6 +9226,7 @@ body.is-case .contact-ticket {
   border: 0;
   padding: 0;
   color: var(--nav-ink, #3a0a14);
+  font-family: var(--font-heading), 'Outfit', sans-serif;
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
@@ -9259,11 +9244,11 @@ body.is-case .contact-nav-case.dim {
 }
 
 .contact-nav-case.prev {
-  left: calc(95 * var(--cn));
+  left: calc(82 * var(--cn));
 }
 
 .contact-nav-case.next {
-  right: calc(95 * var(--cn));
+  right: calc(82 * var(--cn));
 }
 
 .contact-nav-circle {
