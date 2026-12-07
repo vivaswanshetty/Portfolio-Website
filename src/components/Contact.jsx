@@ -1363,6 +1363,21 @@ const Contact = () => {
                                                     <span>CORE STACK</span>
                                                     <b>React 19 · Three.js · RN</b>
                                                 </div>
+                                                <div className="contact-term-bento-projects">
+                                                    <span>FEATURED BUILDS</span>
+                                                    <div className="contact-term-bento-links">
+                                                        {CONTACT_CASES.filter((c) => c.kind === 'reel').map((proj, pIdx) => (
+                                                            <button
+                                                                key={proj.id}
+                                                                type="button"
+                                                                className="contact-term-project-chip"
+                                                                onClick={() => swapTo(pIdx + 1)}
+                                                            >
+                                                                {proj.ticketTitle === 'SPOTTER' ? 'Spotter Routing' : proj.projectName}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
 
@@ -1403,6 +1418,7 @@ const Contact = () => {
 
                         const shots = reelMedia[item.id] || [];
                         const activeShotIdx = shots.length > 0 ? reelFrameTick % shots.length : 0;
+                        const activeShot = shots[activeShotIdx];
                         const isReelActive = activeMode === 'case' && activeCaseIdx === idx;
 
                         return (
@@ -1419,13 +1435,21 @@ const Contact = () => {
                                             <img
                                                 key={shot.title}
                                                 src={shot.src}
-                                                alt={shot.title}
+                                                alt={`${item.projectName} — ${shot.title}`}
                                                 className={`contact-reel-img${sIdx === activeShotIdx ? ' is-active' : ''}`}
                                                 decoding="async"
                                             />
                                         ))}
                                         <div className="contact-reel-hud">
-                                            <span>{item.badgeText}</span>
+                                            <div className="contact-reel-meta">
+                                                <div className="contact-reel-title-row">
+                                                    <strong className="contact-reel-project">{item.projectName}</strong>
+                                                    {activeShot?.title && (
+                                                        <span className="contact-reel-shot">{activeShot.title}</span>
+                                                    )}
+                                                </div>
+                                                <span className="contact-reel-tech">{item.badgeText}</span>
+                                            </div>
                                             <Link to={item.routeLabel} className="contact-reel-link">
                                                 <span>Open Case Study</span>
                                                 <ArrowUpRight size={13} />

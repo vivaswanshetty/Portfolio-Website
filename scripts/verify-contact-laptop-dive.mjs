@@ -66,6 +66,9 @@ CONTACT_CASES.forEach((c, idx) => {
     assert.ok(c.description.startsWith('— '));
     assert.ok(c.keyLine.startsWith('// '));
     assert.equal(c.num, `0${idx + 1} / 04`);
+    if (c.kind === 'reel') {
+        assert.ok(c.projectName && c.projectName.length > 0);
+    }
 });
 
 console.log('contactLaptopDive verification passed across viewports, masks, speed curve, and case metadata.');
