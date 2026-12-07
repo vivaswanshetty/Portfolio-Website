@@ -407,8 +407,20 @@ const Hero = () => {
         return () => observer.disconnect();
     }, [isIntroActive, startRainLoop, stopRainLoop]);
 
-    // Clean up WAAPI animations safely
+    // Clean up WAAPI animations safely (locking hidden intro overlays before cancelling so doors never snap closed for 1 frame)
     const cancelAllIntroAnimations = useCallback(() => {
+        if (openingRef.current) {
+            openingRef.current.style.opacity = '0';
+            openingRef.current.style.display = 'none';
+        }
+        if (leftDoorRef.current) {
+            leftDoorRef.current.style.transform = 'translateX(-101%)';
+            leftDoorRef.current.style.display = 'none';
+        }
+        if (rightDoorRef.current) {
+            rightDoorRef.current.style.transform = 'translateX(101%)';
+            rightDoorRef.current.style.display = 'none';
+        }
         animationsRef.current.forEach((anim) => {
             try {
                 anim.cancel();
@@ -465,6 +477,18 @@ const Hero = () => {
 
         const launchMasterTimeline = () => {
             if (cancelled) return;
+            if (openingRef.current) {
+                openingRef.current.style.display = '';
+                openingRef.current.style.opacity = '';
+            }
+            if (leftDoorRef.current) {
+                leftDoorRef.current.style.display = '';
+                leftDoorRef.current.style.transform = '';
+            }
+            if (rightDoorRef.current) {
+                rightDoorRef.current.style.display = '';
+                rightDoorRef.current.style.transform = '';
+            }
             startPlaying();
 
             const anims = [];

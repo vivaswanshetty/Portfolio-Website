@@ -62,7 +62,7 @@ export function getMaskParameters(mode, isMobile) {
 
 /**
  * Keeps hero wordmark, script, and hanging lanyard inside visible frame bounds on any screen aspect ratio.
- * Scales lanyard clearance below the VIVASWAN wordmark baseline (y ~ 230) so the card never overlaps "N".
+ * Scales lanyard clearance below the lowered VIVASWAN wordmark baseline (y ~ 262) so the card never overlaps "N".
  */
 export function computeHeroFit({ x, y, s, W, H }) {
     const safeS = Math.max(0.05, s);
@@ -75,7 +75,7 @@ export function computeHeroFit({ x, y, s, W, H }) {
         wordmarkLeft: vl + 0.6 * pad,
         wordmarkWidth: Math.max(420, vr - vl - 1.2 * pad),
         badgeLeft: Math.min(1002, vr - pad - 404),
-        badgeTop: Math.max(-210, Math.min(-150, vb - 44 / safeS - 815)),
+        badgeTop: Math.max(-175, Math.min(-125, vb - 40 / safeS - 805)),
         scriptLeft: vl + pad + 70,
     };
 }

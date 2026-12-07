@@ -41,12 +41,12 @@ assert.ok(deskCase.y + 79 * deskCase.s >= 120);
 assert.ok(deskCase.y + 762 * deskCase.s <= 900 - 44 * deskCase.u);
 assert.ok(deskCase.x + 1200 * deskCase.s <= 1088);
 
-// 5. Short desktop viewports keep badge below "N" wordmark baseline (y >= 245) without clipping bottom
+// 5. Short desktop viewports keep badge below lowered "N" wordmark baseline (y=262) without clipping bottom
 const shortDesk = computeFramePose({ mode: 'hero', W: 1440, H: 620 });
 const heroFitShort = computeHeroFit({ x: shortDesk.x, y: shortDesk.y, s: shortDesk.s, W: 1440, H: 620 });
-assert.ok(heroFitShort.badgeTop >= -210 && heroFitShort.badgeTop <= -150);
-// Scaled 0.86 badge sleeve top sits near 460 -> 460 + badgeTop >= 250 (clear below wordmark y=214)
-assert.ok(460 + heroFitShort.badgeTop >= 250);
+assert.ok(heroFitShort.badgeTop >= -175 && heroFitShort.badgeTop <= -125);
+// Scaled 0.86 badge sleeve top sits near 460 -> 460 + badgeTop >= 285 (clear below lowered wordmark y=262)
+assert.ok(460 + heroFitShort.badgeTop >= 285);
 
 // 6. Mobile hero & case pose invariants
 const mobHero = computeFramePose({ mode: 'hero', W: 390, H: 844, mbadgeWidth: 105.3 });

@@ -95,6 +95,20 @@ const LanyardBadgeContent = ({ onHoverSwing, hitInteractive = true }) => (
 
 const DEFAULT_EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 const OUT_EASE = 'cubic-bezier(0.5, 0, 0.75, 0)';
+const FOCUS_TOPICS = ['Full-Stack Systems', 'Mobile App / RN', 'AI & Spatial WebGL'];
+
+function formatBengaluruClock() {
+    try {
+        return new Intl.DateTimeFormat('en-IN', {
+            timeZone: 'Asia/Kolkata',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true,
+        }).format(new Date());
+    } catch {
+        return 'IST';
+    }
+}
 
 const Contact = () => {
     const navigate = useNavigate();
@@ -146,6 +160,8 @@ const Contact = () => {
     const [activeMode, setActiveMode] = useState('hero');
     const [activeCaseIdx, setActiveCaseIdx] = useState(0);
     const [reelFrameTick, setReelFrameTick] = useState(0);
+    const [selectedTopic, setSelectedTopic] = useState(FOCUS_TOPICS[0]);
+    const [blrClock, setBlrClock] = useState(() => formatBengaluruClock());
     const [composerOpen, setComposerOpen] = useState(false);
     const [copied, setCopied] = useState(false);
     const [composerOpenRefSync, setComposerOpenRefSync] = useState(false);
@@ -990,14 +1006,29 @@ const Contact = () => {
 
     useEffect(() => () => clearTimeout(copyTimerRef.current), []);
 
+    useEffect(() => {
+        const id = window.setInterval(() => {
+            if (!document.hidden) {
+                setBlrClock(formatBengaluruClock());
+            }
+        }, 30000);
+        return () => clearInterval(id);
+    }, []);
+
     const closeComposer = useCallback(() => {
         setComposerOpen(false);
         setComposerOpenRefSync(false);
         requestAnimationFrame(() => triggerBtnRef.current?.focus());
     }, []);
 
-    const openComposer = useCallback((e) => {
+    const openComposer = useCallback((e, topicOverride) => {
         e?.preventDefault?.();
+        if (topicOverride) {
+            setFormData((prev) => ({
+                ...prev,
+                subject: prev.subject.trim() ? prev.subject : `${topicOverride} — Project Inquiry`,
+            }));
+        }
         setComposerOpen(true);
         setComposerOpenRefSync(true);
     }, []);
@@ -1152,7 +1183,7 @@ const Contact = () => {
                 <svg
                     ref={wmRef}
                     className="contact-wm contact-frame-wm"
-                    viewBox="0 0 1440 260"
+                    viewBox="0 0 1440 224"
                     preserveAspectRatio="none"
                     aria-hidden="true"
                 >
@@ -1165,7 +1196,7 @@ const Contact = () => {
                     </defs>
                     <text
                         x="14"
-                        y="214"
+                        y="186"
                         textLength="1412"
                         lengthAdjust="spacingAndGlyphs"
                         fill="url(#ct-wm-grad)"
@@ -1207,6 +1238,14 @@ const Contact = () => {
                 <div ref={screenRef} className="contact-screen">
                     <div ref={flashRef} className="contact-screen-flash" aria-hidden="true" />
 
+                    {/* Click empty reel frame to advance next on showcase slides (02-04) */}
+                    <button
+                        type="button"
+                        aria-label="Advance to next showcase"
+                        className={`contact-screen-hit${activeMode === 'case' && activeCaseIdx > 0 ? ' active' : ''}`}
+                        onClick={handleNextCase}
+                    />
+
                     {CONTACT_CASES.map((item, idx) => {
                         if (item.kind === 'interactive') {
                             return (
@@ -1218,55 +1257,117 @@ const Contact = () => {
                                     className={`contact-screen-layer${activeCaseIdx === idx ? ' interactive' : ''}`}
                                 >
                                     <div className="contact-terminal-box">
-                                        <div>
-                                            <div className="contact-terminal-status">
-                                                <span className="contact-terminal-dot" />
-                                                <span>OPEN FOR 2026 PROJECTS · BENGALURU, IN</span>
+                                        <div className="contact-term-topbar">
+                                            <div className="contact-term-brand">
+                                                <span className="contact-term-dots" aria-hidden="true">
+                                                    <i />
+                                                    <i />
+                                                    <i />
+                                                </span>
+                                                <span className="contact-term-path">vivaswan.studio — direct.os</span>
                                             </div>
-                                            <h3 className="contact-terminal-headline">
-                                                Let&apos;s Architect
-                                                <br />
-                                                What Comes Next.
-                                            </h3>
-                                            <p className="contact-terminal-sub">
-                                                Production web platforms, offline-first mobile apps, and AI systems — direct reply within 24 hours.
-                                            </p>
-                                            <div className="contact-terminal-ctas">
-                                                <button
-                                                    type="button"
-                                                    className="contact-terminal-primary"
-                                                    onClick={openComposer}
-                                                >
-                                                    <span>Send Message</span>
-                                                    <ArrowUpRight size={17} />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="contact-terminal-secondary"
-                                                    onClick={handleCopyEmail}
-                                                >
-                                                    {copied ? <Check size={15} /> : <Copy size={15} />}
-                                                    <span>{copied ? 'Copied Email!' : email}</span>
-                                                </button>
+                                            <div className="contact-term-meta">
+                                                <span className="contact-term-clock">BLR · {blrClock}</span>
+                                                <div className="contact-terminal-status">
+                                                    <span className="contact-terminal-dot" />
+                                                    <span>AVAILABLE · 2026</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="contact-term-grid">
+                                            <div>
+                                                <h3 className="contact-terminal-headline">
+                                                    Let&apos;s Architect
+                                                    <br />
+                                                    What Comes Next<em>.</em>
+                                                </h3>
+                                                <p className="contact-terminal-sub">
+                                                    Production web platforms, offline-first mobile engines, and interactive AI &amp; WebGL systems from Bengaluru.
+                                                </p>
+
+                                                <div className="contact-term-topics" role="group" aria-label="Select inquiry track">
+                                                    {FOCUS_TOPICS.map((topic) => (
+                                                        <button
+                                                            key={topic}
+                                                            type="button"
+                                                            className={`contact-term-topic${selectedTopic === topic ? ' active' : ''}`}
+                                                            onClick={() => setSelectedTopic(topic)}
+                                                        >
+                                                            {topic}
+                                                        </button>
+                                                    ))}
+                                                </div>
+
+                                                <div className="contact-terminal-ctas">
+                                                    <button
+                                                        type="button"
+                                                        className="contact-terminal-primary"
+                                                        onClick={(e) => openComposer(e, selectedTopic)}
+                                                    >
+                                                        <span>Send Message</span>
+                                                        <ArrowUpRight size={16} />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="contact-terminal-secondary"
+                                                        onClick={handleCopyEmail}
+                                                    >
+                                                        {copied ? <Check size={14} /> : <Copy size={14} />}
+                                                        <span>{copied ? 'Copied Email!' : email}</span>
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            <div className="contact-term-bento">
+                                                <span className="contact-term-bento-k">STUDIO TELEMETRY</span>
+                                                <div className="contact-term-bento-row">
+                                                    <span>SHIPPED SYSTEMS</span>
+                                                    <b>7+ Production Builds</b>
+                                                </div>
+                                                <div className="contact-term-bento-row">
+                                                    <span>RESPONSE SLA</span>
+                                                    <b>&lt; 24 Hours Direct</b>
+                                                </div>
+                                                <div className="contact-term-bento-row">
+                                                    <span>DEGREE TRACK</span>
+                                                    <b>B.E. CSE &apos;28 · BMSCE</b>
+                                                </div>
+                                                <div className="contact-term-bento-row">
+                                                    <span>CORE STACK</span>
+                                                    <b>React 19 · Three.js · RN</b>
+                                                </div>
                                             </div>
                                         </div>
 
                                         <nav className="contact-terminal-channels" aria-label="Direct contact channels">
                                             <a href={github} target="_blank" rel="noreferrer" className="contact-terminal-channel">
                                                 <GitHubGlyph />
-                                                <span>GitHub</span>
+                                                <div>
+                                                    <strong>GitHub</strong>
+                                                    <small>@vivaswanshetty</small>
+                                                </div>
                                             </a>
                                             <a href={linkedin} target="_blank" rel="noreferrer" className="contact-terminal-channel">
                                                 <LinkedInGlyph />
-                                                <span>LinkedIn</span>
+                                                <div>
+                                                    <strong>LinkedIn</strong>
+                                                    <small>/in/vivaswanshetty</small>
+                                                </div>
                                             </a>
                                             <a href={x || 'https://x.com/vivaswanshetty'} target="_blank" rel="noreferrer" className="contact-terminal-channel">
                                                 <XGlyph />
-                                                <span>X / Twitter</span>
+                                                <div>
+                                                    <strong>X / Twitter</strong>
+                                                    <small>@vivaswanshetty</small>
+                                                </div>
                                             </a>
                                             <a href={`mailto:${email}`} className="contact-terminal-channel">
                                                 <MailGlyph />
-                                                <span>Direct Mail</span>
+                                                <div>
+                                                    <strong>Direct Mail</strong>
+                                                    <small>vivaswanprofessional</small>
+                                                </div>
                                             </a>
                                         </nav>
                                     </div>
@@ -1276,6 +1377,7 @@ const Contact = () => {
 
                         const shots = reelMedia[item.id] || [];
                         const activeShotIdx = shots.length > 0 ? reelFrameTick % shots.length : 0;
+                        const isReelActive = activeMode === 'case' && activeCaseIdx === idx;
 
                         return (
                             <div
@@ -1283,7 +1385,7 @@ const Contact = () => {
                                 ref={(el) => {
                                     layerRefs.current[idx] = el;
                                 }}
-                                className="contact-screen-layer"
+                                className={`contact-screen-layer${isReelActive ? ' is-reel-active' : ''}`}
                             >
                                 <div className="contact-reel-stage">
                                     <div className="contact-reel-frame">
@@ -1309,14 +1411,6 @@ const Contact = () => {
                         );
                     })}
                 </div>
-
-                {/* Click screen to step next on showcase reel slides (02-04) */}
-                <button
-                    type="button"
-                    aria-label="Advance to next showcase"
-                    className={`contact-screen-hit${activeMode === 'case' && activeCaseIdx > 0 ? ' active' : ''}`}
-                    onClick={handleNextCase}
-                />
             </div>
 
             {/* Viewport-Pinned Interactive Chrome (.contact-ui) */}
