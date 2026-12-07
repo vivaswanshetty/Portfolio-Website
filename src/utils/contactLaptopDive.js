@@ -18,10 +18,10 @@ export const FRAME_H = 810;
 export const HERO_SUBJECT_CX = 790.1;
 export const HERO_LAPTOP_CENTER = { x: 1004.1, y: 452.6 };
 
-// Head-and-shoulders crop parameters matching vivaswan-cutout.png (2048x1360) inside 92x112 badge slot
+// Portrait framing parameters for vivaswan_portrait.webp (768x1024) inside 92x112 badge slot
 export const BADGE_PHOTO_CROP = {
-    size: '563.6px 374.3px',
-    position: '-258.7px -41.1px',
+    size: 'cover',
+    position: 'center 22%',
 };
 
 export function clamp(v, lo, hi) {

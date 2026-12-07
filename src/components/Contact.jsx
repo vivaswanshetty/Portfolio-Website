@@ -7,6 +7,7 @@ import { projectScreenshots } from '../data/projectScreenshots';
 import { lockViewportScroll } from '../utils/scrollLock';
 import vivaswanPlateImg from '../assets/contact/vivaswan-plate.webp';
 import vivaswanCutoutImg from '../assets/contact/vivaswan-cutout.png';
+import vivaswanPortraitImg from '../assets/vivaswan_portrait.webp';
 import {
     CONTACT_DIVE_ASSETS,
     BADGE_PHOTO_CROP,
@@ -60,7 +61,7 @@ const LanyardBadgeContent = ({ onHoverSwing, hitInteractive = true }) => (
             <div
                 className="contact-badge-ph"
                 style={{
-                    backgroundImage: `url(${vivaswanCutoutImg})`,
+                    backgroundImage: `url(${vivaswanPortraitImg})`,
                     backgroundSize: BADGE_PHOTO_CROP.size,
                     backgroundPosition: BADGE_PHOTO_CROP.position,
                 }}
