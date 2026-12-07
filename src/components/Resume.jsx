@@ -763,21 +763,11 @@ const Resume = () => {
                     </div>
 
                     {/* 7. Left "Full-Stack Architect." Quick Dossier Action Block */}
-                    <LiquidGlass
-                        as="button"
-                        onNode={(el) => {
-                            buildRef.current = el;
-                        }}
+                    <button
+                        ref={buildRef}
                         id="resume-build"
                         type="button"
-                        className="resume-layer resume-build-btn lg-glass-btn"
-                        radius={14}
-                        bevelDepth={10}
-                        scale={24}
-                        aberration={4}
-                        frost={0.28}
-                        tint={0.28}
-                        tintRgb="8 10 16"
+                        className="resume-layer resume-build-btn"
                         onClick={() => jumpToChapter('dossier')}
                         aria-label="Jump to full Curriculum Vitae details"
                     >
@@ -795,7 +785,7 @@ const Resume = () => {
                             Architect.
                             <small className="resume-build-sub">View Full CV</small>
                         </span>
-                    </LiquidGlass>
+                    </button>
 
                     {/* 8. Right 4-Line Architectural Bio Paragraph */}
                     <p ref={paraRef} id="resume-para" className="resume-layer">

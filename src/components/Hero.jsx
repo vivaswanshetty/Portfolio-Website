@@ -1188,14 +1188,14 @@ const StatementManifestoSection = () => {
                         <LiquidGlass
                             as={Link}
                             to="/about"
-                            className="home-magnetic-cta lg-glass-btn-crimson"
+                            className="home-magnetic-cta"
                             radius={999}
-                            bevelDepth={11}
-                            scale={28}
+                            bevelDepth={10}
+                            scale={24}
                             aberration={4}
-                            frost={0.25}
-                            tint={0.26}
-                            tintRgb="190 18 60"
+                            frost={0.2}
+                            tint={0}
+                            tintRgb="239 68 68"
                         >
                             <span>Enter Night Valley · About Me</span>
                             <ArrowRight size={15} />

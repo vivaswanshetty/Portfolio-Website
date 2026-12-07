@@ -1077,13 +1077,13 @@ const VhsArchiveSection = () => {
                     playRef.current = el;
                 }}
                 type="button"
-                className="vhs-play-ring lg-glass-btn"
+                className="vhs-play-ring"
                 radius={999}
                 bevelDepth={7}
                 scale={16}
                 aberration={3}
                 frost={0.22}
-                tint={0.28}
+                tint={0}
                 tintRgb="11 13 21"
                 onClick={openDetailSheet}
                 aria-label="Open tape dossier"
@@ -1273,13 +1273,13 @@ const VhsArchiveSection = () => {
                                                 <LiquidGlass
                                                     as="button"
                                                     type="button"
-                                                    className="vhs-detail-cta lg-glass-btn-crimson"
+                                                    className="vhs-detail-cta"
                                                     radius={4}
                                                     bevelDepth={9}
                                                     scale={22}
                                                     aberration={4}
-                                                    frost={0.25}
-                                                    tint={0.22}
+                                                    frost={0.22}
+                                                    tint={0}
                                                     tintRgb="239 68 68"
                                                     onClick={() =>
                                                         closeDetailSheet(() => navigate(detailItem.route))

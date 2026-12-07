@@ -1816,22 +1816,14 @@ const Contact = () => {
 
                                     <div className="contact-modal-foot">
                                         <div className="contact-modal-direct">
-                                            <LiquidGlass
-                                                as="button"
+                                            <button
                                                 type="button"
-                                                className="contact-copy-btn lg-glass-btn"
-                                                radius={999}
-                                                bevelDepth={8}
-                                                scale={18}
-                                                aberration={3}
-                                                frost={0.24}
-                                                tint={0.24}
-                                                tintRgb="8 10 16"
+                                                className="contact-copy-btn"
                                                 onClick={handleCopyEmail}
                                             >
                                                 {copied ? <Check size={13} /> : <Copy size={13} />}
                                                 <span>{copied ? 'Copied email' : email}</span>
-                                            </LiquidGlass>
+                                            </button>
                                             <a
                                                 href={`https://mail.google.com/mail/?view=cm&fs=1&to=${email}`}
                                                 target="_blank"
