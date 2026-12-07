@@ -9194,12 +9194,12 @@ body.contact-dive-route .scroll-progress-indicator {
 
 .contact-tag-group-left {
   left: calc(24 * var(--cn));
-  top: calc(20 * var(--cn));
+  top: calc(1.15rem + 7px);
 }
 
 .contact-tag-group-right {
   right: calc(24 * var(--cn));
-  top: calc(20 * var(--cn));
+  top: calc(1.15rem + 7px);
 }
 
 .contact-tag {
@@ -9207,8 +9207,8 @@ body.contact-dive-route .scroll-progress-indicator {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: calc(35 * var(--cn));
-  padding: 0 calc(14 * var(--cn));
+  height: 34px;
+  padding: 0 15px;
   border-radius: 999px;
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.02) 100%), rgba(8, 10, 16, 0.72);
   backdrop-filter: blur(18px) saturate(1.4);
@@ -9217,7 +9217,7 @@ body.contact-dive-route .scroll-progress-indicator {
   color: #f8fafc;
   font-family: var(--font-heading), 'Outfit', sans-serif;
   font-weight: 700;
-  font-size: calc(10.8 * var(--cn));
+  font-size: 11px;
   letter-spacing: 0.11em;
   text-transform: uppercase;
   line-height: 1;

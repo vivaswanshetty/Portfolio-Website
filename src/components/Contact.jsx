@@ -134,6 +134,8 @@ const Contact = () => {
     const descKRef = useRef(null);
     const descPRef = useRef(null);
     const descNumRef = useRef(null);
+    const leftTagGroupRef = useRef(null);
+    const rightTagGroupRef = useRef(null);
     const tagRefs = useRef([]);
 
     const triggerBtnRef = useRef(null);
@@ -280,6 +282,25 @@ const Contact = () => {
             }
             if (scriptRef.current) {
                 scriptRef.current.style.left = `${pose.heroFit.scriptLeft}px`;
+            }
+        }
+
+        // Align desktop corner pill groups vertically with .navbar-top-row (never hover-expanded .navbar-peek-tray)
+        const leftGroup = leftTagGroupRef.current;
+        const rightGroup = rightTagGroupRef.current;
+        if (leftGroup && rightGroup) {
+            if (W > 1410) {
+                const navRow = document.querySelector('.navbar-top-row');
+                const rowRect = navRow?.getBoundingClientRect();
+                const groupH = leftGroup.getBoundingClientRect().height || 34;
+                if (rowRect && rowRect.height > 0) {
+                    const alignedTop = `${Math.round(rowRect.top + (rowRect.height - groupH) / 2)}px`;
+                    leftGroup.style.top = alignedTop;
+                    rightGroup.style.top = alignedTop;
+                }
+            } else {
+                leftGroup.style.top = '';
+                rightGroup.style.top = '';
             }
         }
     }, []);
@@ -796,6 +817,10 @@ const Contact = () => {
         stateRef.current.reducedMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
 
         placeFrame('hero');
+        let alive = true;
+        document.fonts?.ready?.then(() => {
+            if (alive) placeFrame();
+        });
 
         const onResize = () => {
             frameRef.current?.classList.remove('glide');
@@ -804,6 +829,7 @@ const Contact = () => {
         window.addEventListener('resize', onResize);
 
         return () => {
+            alive = false;
             clearAllTimers();
             window.removeEventListener('resize', onResize);
             document.title = prevTitle;
@@ -1446,7 +1472,7 @@ const Contact = () => {
                 </div>
 
                 {/* Corner Nav Tags (adapted safely around global Navbar) */}
-                <div className="contact-tag-group contact-tag-group-left">
+                <div ref={leftTagGroupRef} className="contact-tag-group contact-tag-group-left">
                     <button
                         ref={(el) => {
                             tagRefs.current[0] = el;
@@ -1475,7 +1501,7 @@ const Contact = () => {
                     </button>
                 </div>
 
-                <div className="contact-tag-group contact-tag-group-right">
+                <div ref={rightTagGroupRef} className="contact-tag-group contact-tag-group-right">
                     <a
                         ref={(el) => {
                             tagRefs.current[2] = el;
