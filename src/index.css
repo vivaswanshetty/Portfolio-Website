@@ -332,21 +332,48 @@ img {
   z-index: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.02) 100%), rgba(6, 7, 12, 0.78);
-  backdrop-filter: blur(20px) saturate(1.45);
-  -webkit-backdrop-filter: blur(20px) saturate(1.45);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.72), inset 0 1px 1px 0 rgba(255, 255, 255, 0.30), inset 0 -1px 1px 0 rgba(0, 0, 0, 0.42);
-  transition: background 0.25s ease, border-color 0.25s ease;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.025) 100%), rgba(6, 7, 12, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 20px 45px -10px rgba(0, 0, 0, 0.68), inset 0 1px 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 1px 0 rgba(0, 0, 0, 0.38);
+  transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.lg-surface[data-refract="true"].navbar-island-bg {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 42%, rgba(255, 255, 255, 0.08) 100%),
+    rgba(8, 10, 16, 0.30);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 20px 44px -10px rgba(0, 0, 0, 0.56),
+    inset 0 1px 1.5px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 1.5px 0 rgba(255, 255, 255, 0.12);
 }
 
 .navbar-main.is-scrolled .navbar-island-bg {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.015) 100%), rgba(6, 7, 12, 0.88);
-  border-color: rgba(255, 255, 255, 0.19);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.02) 100%), rgba(6, 7, 12, 0.82);
+  border-color: rgba(255, 255, 255, 0.20);
+}
+
+.navbar-main.is-scrolled .lg-surface[data-refract="true"].navbar-island-bg {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.02) 50%, rgba(255, 255, 255, 0.05) 100%),
+    rgba(8, 10, 16, 0.50);
+  border-color: rgba(255, 255, 255, 0.26);
 }
 
 .navbar-island.is-expanded .navbar-island-bg {
-  border-color: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.navbar-island.is-expanded .lg-surface[data-refract="true"].navbar-island-bg {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 50%, rgba(255, 255, 255, 0.06) 100%),
+    rgba(8, 10, 16, 0.44);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.lg-surface.lg-opaque.navbar-island-bg {
+  background: #080a10;
 }
 
 .navbar-island-inner {
@@ -705,7 +732,9 @@ img {
 
   .navbar-island,
   .navbar-main .navbar-island-bg,
+  .navbar-main .lg-surface[data-refract="true"].navbar-island-bg,
   .navbar-main.is-scrolled .navbar-island-bg,
+  .navbar-main.is-scrolled .lg-surface[data-refract="true"].navbar-island-bg,
   .navbar-main .navbar-island.is-expanded .navbar-island-bg {
     border-radius: 0 !important;
     border: none;
@@ -713,10 +742,12 @@ img {
   }
 
   .navbar-main .navbar-island-bg,
+  .navbar-main .lg-surface[data-refract="true"].navbar-island-bg,
   .navbar-main.is-scrolled .navbar-island-bg,
+  .navbar-main.is-scrolled .lg-surface[data-refract="true"].navbar-island-bg,
   .navbar-main .navbar-island.is-expanded .navbar-island-bg {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(6, 10, 20, 0.78);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(6, 10, 20, 0.58);
   }
 
   .navbar-top-row {

@@ -4,6 +4,7 @@ import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { ArrowUpRight, Home, User, FolderGit2, FileText, Mail, Menu, X, Code, Volume2, VolumeX } from 'lucide-react';
 import { useIntro } from '../context/useIntro';
 import { useGlobalAudio } from '../context/useGlobalAudio';
+import { LiquidGlass } from './ui/LiquidGlass';
 
 const NAV_DETAILS = {
     '/': {
@@ -52,6 +53,9 @@ const Navbar = () => {
     const [isOpen, setIsOpen] = useState(false);
     const [hoveredKey, setHoveredKey] = useState(null);
     const [isScrolled, setIsScrolled] = useState(false);
+    const [isMobileViewport, setIsMobileViewport] = useState(() =>
+        typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false
+    );
     const location = useLocation();
     const navigate = useNavigate();
     const { navVisible } = useIntro();
@@ -98,6 +102,14 @@ const Navbar = () => {
     }, []);
 
     useEffect(() => () => clearTimeout(closeHoverTimerRef.current), []);
+
+    useEffect(() => {
+        if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+        const mq = window.matchMedia('(max-width: 768px)');
+        const onChange = (e) => setIsMobileViewport(e.matches);
+        mq.addEventListener('change', onChange);
+        return () => mq.removeEventListener('change', onChange);
+    }, []);
 
     useEffect(() => {
         const onScroll = () => {
@@ -217,8 +229,20 @@ const Navbar = () => {
                         }
                     }}
                 >
-                    {/* Pure GPU Backdrop Layer separated from text stacking context */}
-                    <div className="navbar-island-bg" aria-hidden="true" />
+                    {/* Aceternity Snell-law refractive Liquid Glass backdrop layer */}
+                    <LiquidGlass
+                        className="navbar-island-bg"
+                        radius={isMobileViewport ? 0 : 26}
+                        bevelDepth={isMobileViewport ? 8 : 14}
+                        scale={isMobileViewport ? 18 : 34}
+                        aberration={isMobileViewport ? 2 : 5}
+                        frost={0.28}
+                        tint={0.34}
+                        tintRgb="8 10 16"
+                        saturation={1.85}
+                        brightness={1.06}
+                        aria-hidden="true"
+                    />
 
                     <div className="navbar-island-inner">
                         <div className="navbar-top-row">
