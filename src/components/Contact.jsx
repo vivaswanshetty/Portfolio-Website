@@ -7,7 +7,7 @@ import { projectScreenshots } from '../data/projectScreenshots';
 import { lockViewportScroll } from '../utils/scrollLock';
 import { LiquidGlass } from './ui/LiquidGlass';
 import vivaswanPlateImg from '../assets/contact/vivaswan-plate.webp';
-import vivaswanCutoutImg from '../assets/contact/vivaswan-cutout.png';
+import vivaswanCutoutImg from '../assets/contact/vivaswan-cutout.webp';
 import vivaswanPortraitImg from '../assets/vivaswan_portrait.webp';
 import {
     CONTACT_DIVE_ASSETS,
@@ -1201,7 +1201,7 @@ const Contact = () => {
                 <img
                     ref={plateRef}
                     src={vivaswanPlateImg}
-                    alt="Vivaswan Shetty in burgundy studio holding brick phone and silver laptop"
+                    alt="Illustrated anime portrait of Vivaswan Shetty in burgundy suit holding smartphone and silver laptop"
                     className="contact-frame-plate contact-masked"
                     decoding="async"
                 />
